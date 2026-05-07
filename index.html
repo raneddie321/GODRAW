@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InkForge Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            ink: {
+              50: '#f5f7ff',
+              100: '#ebefff',
+              200: '#d7dfff',
+              300: '#b3c2ff',
+              400: '#7f97ff',
+              500: '#5b6fff',
+              600: '#4a56f0',
+              700: '#3d45d1',
+              800: '#3239a8',
+              900: '#2d3484'
+            }
+          },
+          boxShadow: {
+            glass: '0 8px 32px rgba(15, 23, 42, 0.18)',
+            glow: '0 0 0 1px rgba(255,255,255,0.05), 0 12px 40px rgba(91,111,255,0.22)'
+          },
+          backdropBlur: {
+            xs: '2px'
+          },
+          keyframes: {
+            floaty: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-4px)' }
+            },
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 0 rgba(91,111,255,0.0)' },
+              '50%': { boxShadow: '0 0 28px rgba(91,111,255,0.35)' }
+            }
+          },
+          animation: {
+            floaty: 'floaty 4s ease-in-out infinite',
+            pulseGlow: 'pulseGlow 3s ease-in-out infinite'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body, #root {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(91,111,255,0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(56,189,248,0.12), transparent 24%),
+        radial-gradient(circle at bottom left, rgba(168,85,247,0.12), transparent 26%),
+        linear-gradient(180deg, #eef2ff 0%, #e2e8f0 100%);
+    }
+
+    .dark body {
+      background:
+        radial-gradient(circle at top left, rgba(91,111,255,0.14), transparent 28%),
+        radial-gradient(circle at top right, rgba(14,165,233,0.10), transparent 24%),
+        radial-gradient(circle at bottom left, rgba(168,85,247,0.10), transparent 26%),
+        linear-gradient(180deg, #0b1020 0%, #0f172a 100%);
+    }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.35);
+      box-shadow: 0 8px 32px rgba(15, 23, 42, 0.18);
+    }
+
+    .dark .glass {
+      background: rgba(15, 23, 42, 0.52);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 8px 32px rgba(2, 6, 23, 0.32);
+    }
+
+    .panel-scroll::-webkit-scrollbar,
+    .thin-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .panel-scroll::-webkit-scrollbar-thumb,
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148,163,184,0.4);
+      border-radius: 999px;
+    }
+
+    .canvas-grid {
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+      background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
+      background-position: center center;
+    }
+
+    .tool-active {
+      background: linear-gradient(135deg, rgba(91,111,255,0.9), rgba(56,189,248,0.85));
+      color: white;
+      box-shadow: 0 10px 26px rgba(91,111,255,0.35);
+    }
+
+    .range-input {
+      accent-color: #5b6fff;
+    }
+
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="text-slate-900 dark:text-slate-100 transition-colors duration-300">
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/framer-motion/dist/framer-motion.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel" data-presets="typescript,react">
+    const { useEffect, useMemo, useRef, useState } = React;
+    const motion = window.framerMotion.motion;
+
+    const BRUSHES = [
+      { id: 'pencil', name: 'Pencil', icon: '✏️' },
+      { id: 'marker', name: 'Marker', icon: '🖊️' },
+      { id: 'watercolor', name: 'Watercolor', icon: '💧' },
+      { id: 'neon', name: 'Neon', icon: '✨' },
+      { id: 'spray', name: 'Spray', icon: '🌫️' },
+      { id: 'airbrush', name: 'Airbrush', icon: '🌬️' },
+      { id: 'pixel', name: 'Pixel', icon: '🧩' },
+      { id: 'chalk', name: 'Chalk', icon: '🪨' },
+      { id: 'eraser', name: 'Eraser', icon: '🩹' },
+      { id: 'smudge', name: 'Smudge', icon: '🫟' }
+    ];
+
+    const SHAPE_TOOLS = [
+      { id: 'line', name: 'Line', icon: '／' },
+      { id: 'rect', name: 'Rectangle', icon: '▭' },
+      { id: 'ellipse', name: 'Ellipse', icon: '◯' },
+      { id: 'arrow', name: 'Arrow', icon: '➜' },
+      { id: 'text', name: 'Text', icon: 'T' }
+    ];
+
+    const DEFAULT_PALETTES = [
+      { name: 'Studio', colors: ['#111827', '#FFFFFF', '#5B6FFF', '#22C55E', '#F59E0B', '#EF4444'] },
+      { name: 'Pastel', colors: ['#F9A8D4', '#C4B5FD', '#93C5FD', '#86EFAC', '#FDE68A', '#FCA5A5'] },
+      { name: 'Neon', colors: ['#00F5FF', '#39FF14', '#FF00E5', '#FFFB00', '#FF5A5F', '#7C3AED'] },
+      { name: 'Earth', colors: ['#3F3F46', '#78716C', '#A16207', '#65A30D', '#0F766E', '#7C2D12'] }
+    ];
+
+    const THEMES = ['system', 'light', 'dark'];
+
+    const createId = () => Math.random().toString(36).slice(2, 10);
+
+    const safeJsonParse = (value, fallback) => {
+      try {
+        return JSON.parse(value);
+      } catch {
+        return fallback;
+      }
+    };
+
+    const uid = () => `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+    function createInitialLayers() {
+      return [
+        {
+          id: uid(),
+          name: 'Background',
+          visible: true,
+          opacity: 1,
+          locked: false,
+          strokes: [],
+          shapes: [],
+          texts: [],
+          image: null
+        },
+        {
+          id: uid(),
+          name: 'Layer 1',
+          visible: true,
+          opacity: 1,
+          locked: false,
+          strokes: [],
+          shapes: [],
+          texts: [],
+          image: null
+        }
+      ];
+    }
+
+    function createProject(name = 'Untitled Project') {
+      return {
+        id: uid(),
+        name,
+        updatedAt: Date.now(),
+        folder: 'All Projects',
+        tags: ['recent'],
+        favorite: false,
+        width: 2400,
+        height: 1600,
+        thumbnail: '',
+        replayFrames: [],
+        layers: createInitialLayers()
+      };
+    }
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function applyTheme(theme) {
+      const root = document.documentElement;
+      if (theme === 'dark') {
+        root.classList.add('dark');
+        return;
+      }
+      if (theme === 'light') {
+        root.classList.remove('dark');
+        return;
+      }
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.classList.toggle('dark', prefersDark);
+    }
+
+    function formatDate(ts) {
+      const date = new Date(ts);
+      return date.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' • ' + date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function hexToRgba(hex, alpha = 1) {
+      const raw = hex.replace('#', '');
+      const normalized = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+      const bigint = parseInt(normalized, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function distance(a, b) {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function getBrushStyle(brush, color, size, opacity) {
+      switch (brush) {
+        case 'pencil':
+          return { color, size: size * 0.7, opacity: opacity * 0.8, blur: 0, composite: 'source-over' };
+        case 'marker':
+          return { color, size: size * 1.2, opacity: opacity * 0.45, blur: 0, composite: 'source-over' };
+        case 'watercolor':
+          return { color, size: size * 1.8, opacity: opacity * 0.12, blur: size * 0.5, composite: 'source-over' };
+        case 'neon':
+          return { color, size: size, opacity: opacity, blur: size * 1.6, composite: 'lighter' };
+        case 'spray':
+          return { color, size, opacity: opacity * 0.12, blur: 0, composite: 'source-over' };
+        case 'airbrush':
+          return { color, size: size * 1.4, opacity: opacity * 0.08, blur: size * 1.1, composite: 'source-over' };
+        case 'pixel':
+          return { color, size: Math.max(2, Math.round(size)), opacity, blur: 0, composite: 'source-over' };
+        case 'chalk':
+          return { color, size: size * 1.1, opacity: opacity * 0.55, blur: 0, composite: 'source-over' };
+        case 'eraser':
+          return { color: 'rgba(0,0,0,1)', size: size * 1.3, opacity: 1, blur: 0, composite: 'destination-out' };
+        case 'smudge':
+          return { color, size: size * 1.6, opacity: opacity * 0.09, blur: size * 0.8, composite: 'source-over' };
+        default:
+          return { color, size, opacity, blur: 0, composite: 'source-over' };
+      }
+    }
+
+    function drawStroke(ctx, stroke) {
+      const style = getBrushStyle(stroke.brush, stroke.color, stroke.size, stroke.opacity);
+      const points = stroke.points || [];
+      if (!points.length) return;
+
+      ctx.save();
+      ctx.globalCompositeOperation = style.composite;
+      ctx.globalAlpha = style.opacity;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = style.color;
+      ctx.fillStyle = style.color;
+      ctx.lineWidth = style.size;
+      ctx.shadowBlur = style.blur;
+      ctx.shadowColor = style.color;
+
+      if (stroke.brush === 'spray') {
+        points.forEach((point) => {
+          const density = Math.max(12, Math.floor(style.size * 2));
+          for (let i = 0; i < density; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.random() * style.size;
+            const x = point.x + Math.cos(angle) * radius;
+            const y = point.y + Math.sin(angle) * radius;
+            ctx.beginPath();
+            ctx.arc(x, y, Math.max(0.5, Math.random() * 1.8), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        ctx.restore();
+        return;
+      }
+
+      if (stroke.brush === 'pixel') {
+        points.forEach((point) => {
+          const s = Math.max(2, Math.round(style.size));
+          ctx.fillRect(Math.round(point.x / s) * s, Math.round(point.y / s) * s, s, s);
+        });
+        ctx.restore();
+        return;
+      }
+
+      if (points.length === 1) {
+        ctx.beginPath();
+        ctx.arc(points[0].x, points[0].y, style.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+
+      for (let i = 1; i < points.length - 1; i++) {
+        const midX = (points[i].x + points[i + 1].x) / 2;
+        const midY = (points[i].y + points[i + 1].y) / 2;
+        ctx.quadraticCurveTo(points[i].x, points[i].y, midX, midY);
+      }
+
+      const last = points[points.length - 1];
+      ctx.lineTo(last.x, last.y);
+      ctx.stroke();
+
+      if (stroke.brush === 'chalk') {
+        points.forEach((point, index) => {
+          if (index % 2 === 0) {
+            ctx.globalAlpha = style.opacity * 0.35;
+            ctx.beginPath();
+            ctx.arc(point.x + Math.random() * 2, point.y + Math.random() * 2, Math.random() * style.size * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+
+      if (stroke.brush === 'smudge') {
+        ctx.globalAlpha = style.opacity * 0.6;
+        points.forEach((point) => {
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, style.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function drawShape(ctx, shape) {
+      ctx.save();
+      ctx.globalAlpha = shape.opacity ?? 1;
+      ctx.lineWidth = shape.strokeWidth ?? 2;
+      ctx.strokeStyle = shape.stroke || '#000000';
+      ctx.fillStyle = shape.fill || 'transparent';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      const { x1, y1, x2, y2, type } = shape;
+
+      if (type === 'line' || type === 'arrow') {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        if (type === 'arrow') {
+          const angle = Math.atan2(y2 - y1, x2 - x1);
+          const headLength = 14 + (shape.strokeWidth || 2);
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI / 6), y2 - headLength * Math.sin(angle - Math.PI / 6));
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI / 6), y2 - headLength * Math.sin(angle + Math.PI / 6));
+          ctx.stroke();
+        }
+      } else if (type === 'rect') {
+        const w = x2 - x1;
+        const h = y2 - y1;
+        if (shape.fill && shape.fill !== 'transparent') {
+          ctx.fillRect(x1, y1, w, h);
+        }
+        ctx.strokeRect(x1, y1, w, h);
+      } else if (type === 'ellipse') {
+        const cx = (x1 + x2) / 2;
+        const cy = (y1 + y2) / 2;
+        const rx = Math.abs(x2 - x1) / 2;
+        const ry = Math.abs(y2 - y1) / 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        if (shape.fill && shape.fill !== 'transparent') {
+          ctx.fill();
+        }
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawText(ctx, item) {
+      ctx.save();
+      ctx.globalAlpha = item.opacity ?? 1;
+      ctx.fillStyle = item.color || '#111827';
+      ctx.font = `${item.weight || 600} ${item.size || 32}px Inter, system-ui, sans-serif`;
+      ctx.textBaseline = 'top';
+      const lines = String(item.text || '').split('\n');
+      lines.forEach((line, index) => {
+        ctx.fillText(line, item.x, item.y + index * ((item.size || 32) * 1.2));
+      });
+      ctx.restore();
+    }
+
+    function exportSvg(project) {
+      const width = project.width;
+      const height = project.height;
+      const parts = [];
+      parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`);
+      parts.push(`<rect width="100%" height="100%" fill="white"/>`);
+
+      project.layers.filter((l) => l.visible).forEach((layer) => {
+        parts.push(`<g opacity="${layer.opacity}">`);
+        (layer.shapes || []).forEach((shape) => {
+          if (shape.type === 'line' || shape.type === 'arrow') {
+            parts.push(`<line x1="${shape.x1}" y1="${shape.y1}" x2="${shape.x2}" y2="${shape.y2}" stroke="${shape.stroke}" stroke-width="${shape.strokeWidth || 2}" stroke-linecap="round" />`);
+          } else if (shape.type === 'rect') {
+            parts.push(`<rect x="${Math.min(shape.x1, shape.x2)}" y="${Math.min(shape.y1, shape.y2)}" width="${Math.abs(shape.x2-shape.x1)}" height="${Math.abs(shape.y2-shape.y1)}" fill="${shape.fill || 'transparent'}" stroke="${shape.stroke}" stroke-width="${shape.strokeWidth || 2}" />`);
+          } else if (shape.type === 'ellipse') {
+            parts.push(`<ellipse cx="${(shape.x1+shape.x2)/2}" cy="${(shape.y1+shape.y2)/2}" rx="${Math.abs(shape.x2-shape.x1)/2}" ry="${Math.abs(shape.y2-shape.y1)/2}" fill="${shape.fill || 'transparent'}" stroke="${shape.stroke}" stroke-width="${shape.strokeWidth || 2}" />`);
+          }
+        });
+
+        (layer.texts || []).forEach((text) => {
+          const escaped = String(text.text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          parts.push(`<text x="${text.x}" y="${text.y}" font-size="${text.size || 32}" font-family="Inter, sans-serif" font-weight="${text.weight || 600}" fill="${text.color || '#111827'}">${escaped}</text>`);
+        });
+
+        parts.push(`</g>`);
+      });
+
+      parts.push(`</svg>`);
+      return parts.join('');
+    }
+
+    function ToolbarButton({ active, onClick, children, title }) {
+      return (
+        <button
+          onClick={onClick}
+          title={title}
+          className={[
+            'h-11 w-11 rounded-2xl flex items-center justify-center text-sm font-semibold transition-all duration-200',
+            'border border-white/30 dark:border-slate-700/60 hover:scale-[1.03] active:scale-95',
+            active ? 'tool-active' : 'bg-white/60 dark:bg-slate-900/60 hover:bg-white/80 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-100'
+          ].join(' ')}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function SectionCard({ title, subtitle, children, right }) {
+      return (
+        <div className="glass rounded-3xl p-4 md:p-5">
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <h3 className="text-sm md:text-base font-semibold">{title}</h3>
+              {subtitle ? <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{subtitle}</p> : null}
+            </div>
+            {right}
+          </div>
+          {children}
+        </div>
+      );
+    }
+
+    function App() {
+      const [page, setPage] = useState('projects');
+      const [theme, setTheme] = useState(localStorage.getItem('inkforge-theme') || 'system');
+      const [search, setSearch] = useState('');
+      const [projectFilter, setProjectFilter] = useState('all');
+      const [selectedFolder, setSelectedFolder] = useState('All Projects');
+      const [projects, setProjects] = useState(() => {
+        const stored = localStorage.getItem('inkforge-projects');
+        if (stored) {
+          const parsed = safeJsonParse(stored, []);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+        const starter = [
+          createProject('Brand Concepts'),
+          createProject('Character Sketches'),
+          createProject('Neon Poster')
+        ];
+        starter[0].folder = 'Brand';
+        starter[1].folder = 'Illustration';
+        starter[2].folder = 'Marketing';
+        return starter;
+      });
+      const [currentProjectId, setCurrentProjectId] = useState(() => {
+        const stored = localStorage.getItem('inkforge-current-project-id');
+        return stored || '';
+      });
+      const [activeTool, setActiveTool] = useState('pencil');
+      const [activeShapeTool, setActiveShapeTool] = useState('rect');
+      const [brushColor, setBrushColor] = useState('#111827');
+      const [secondaryColor, setSecondaryColor] = useState('#5B6FFF');
+      const [brushSize, setBrushSize] = useState(8);
+      const [brushOpacity, setBrushOpacity] = useState(1);
+      const [customPalettes, setCustomPalettes] = useState(() => safeJsonParse(localStorage.getItem('inkforge-custom-palettes') || '[]', []));
+      const [newPaletteName, setNewPaletteName] = useState('');
+      const [canvasScale, setCanvasScale] = useState(1);
+      const [canvasOffset, setCanvasOffset] = useState({ x: 0, y: 0 });
+      const [activeLayerId, setActiveLayerId] = useState('');
+      const [history, setHistory] = useState([]);
+      const [future, setFuture] = useState([]);
+      const [statusMessage, setStatusMessage] = useState('Ready');
+      const [isReplaying, setIsReplaying] = useState(false);
+      const [replayProgress, setReplayProgress] = useState(0);
+      const [showShortcuts, setShowShortcuts] = useState(false);
+      const [showCustomBrushModal, setShowCustomBrushModal] = useState(false);
+      const [customBrushName, setCustomBrushName] = useState('');
+      const [customBrushes, setCustomBrushes] = useState(() => safeJsonParse(localStorage.getItem('inkforge-custom-brushes') || '[]', []));
+      const [folders, setFolders] = useState(() => {
+        const base = ['All Projects', 'Brand', 'Illustration', 'Marketing'];
+        const derived = Array.from(new Set(projects.map((p) => p.folder).filter(Boolean)));
+        return Array.from(new Set([...base, ...derived]));
+      });
+      const [settings, setSettings] = useState(() => {
+        return safeJsonParse(localStorage.getItem('inkforge-settings') || 'null', {
+          performance: 'high',
+          showGrid: true,
+          enableAnimations: true,
+          compactUi: false,
+          palmRejection: true,
+          autosaveInterval: 5,
+          shortcutPreset: 'default'
+        });
+      });
+
+      const canvasRef = useRef(null);
+      const overlayCanvasRef = useRef(null);
+      const viewportRef = useRef(null);
+      const drawingStateRef = useRef({
+        drawing: false,
+        panning: false,
+        currentStroke: null,
+        shapeDraft: null,
+        panStart: null
+      });
+
+      const currentProject = useMemo(() => {
+        let found = projects.find((p) => p.id === currentProjectId);
+        if (!found && projects.length) found = projects[0];
+        return found || null;
+      }, [projects, currentProjectId]);
+
+      useEffect(() => {
+        applyTheme(theme);
+        localStorage.setItem('inkforge-theme', theme);
+      }, [theme]);
+
+      useEffect(() => {
+        localStorage.setItem('inkforge-projects', JSON.stringify(projects));
+      }, [projects]);
+
+      useEffect(() => {
+        localStorage.setItem('inkforge-current-project-id', currentProjectId || '');
+      }, [currentProjectId]);
+
+      useEffect(() => {
+        localStorage.setItem('inkforge-settings', JSON.stringify(settings));
+      }, [settings]);
+
+      useEffect(() => {
+        localStorage.setItem('inkforge-custom-palettes', JSON.stringify(customPalettes));
+      }, [customPalettes]);
+
+      useEffect(() => {
+        localStorage.setItem('inkforge-custom-brushes', JSON.stringify(customBrushes));
+      }, [customBrushes]);
+
+      useEffect(() => {
+        if (currentProject && !activeLayerId) {
+          const unlocked = currentProject.layers.find((l) => !l.locked)?.id || currentProject.layers[0]?.id || '';
+          setActiveLayerId(unlocked);
+        }
+      }, [currentProject, activeLayerId]);
+
+      useEffect(() => {
+        const interval = setInterval(() => {
+          if (!currentProject) return;
+          updateProject(currentProject.id, (draft) => {
+            draft.updatedAt = Date.now();
+            draft.thumbnail = renderThumbnailDataUrl(draft);
+          }, false);
+          setStatusMessage(`Autosaved ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+        }, Math.max(2, Number(settings.autosaveInterval || 5)) * 1000);
+
+        return () => clearInterval(interval);
+      }, [currentProject, settings.autosaveInterval, projects]);
+
+      useEffect(() => {
+        redrawCanvas();
+      }, [projects, currentProjectId, canvasScale, canvasOffset, settings.showGrid, activeLayerId]);
+
+      useEffect(() => {
+        const onKeyDown = (e) => {
+          const key = e.key.toLowerCase();
+          const meta = e.metaKey || e.ctrlKey;
+
+          if (meta && key === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            handleUndo();
+            return;
+          }
+          if ((meta && key === 'y') || (meta && e.shiftKey && key === 'z')) {
+            e.preventDefault();
+            handleRedo();
+            return;
+          }
+          if (meta && key === 's') {
+            e.preventDefault();
+            if (currentProject) {
+              saveSnapshot('Manual save');
+            }
+            return;
+          }
+          if (key === 'b') setActiveTool('pencil');
+          if (key === 'e') setActiveTool('eraser');
+          if (key === 'v') setActiveTool('pan');
+          if (key === 'h') setActiveTool('pan');
+          if (key === 'g') setActiveTool('rect');
+          if (key === 't') setActiveTool('text');
+          if (key === 'l') setActiveTool('layers');
+          if (key === ' ') {
+            drawingStateRef.current.spacePan = true;
+          }
+          if (key === '?') setShowShortcuts((prev) => !prev);
+          if (key === '[') setBrushSize((s) => Math.max(1, s - 1));
+          if (key === ']') setBrushSize((s) => Math.min(100, s + 1));
+        };
+
+        const onKeyUp = (e) => {
+          if (e.key === ' ') {
+            drawingStateRef.current.spacePan = false;
+          }
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('keyup', onKeyUp);
+        return () => {
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+        };
+      }, [currentProject, history, future]);
+
+      function saveSnapshot(label = 'Edited') {
+        if (!currentProject) return;
+        const snapshot = deepClone(currentProject);
+        setHistory((prev) => [...prev, snapshot].slice(-80));
+        setFuture([]);
+        setStatusMessage(label);
+      }
+
+      function handleUndo() {
+        if (!history.length || !currentProject) return;
+        const previous = history[history.length - 1];
+        setHistory((prev) => prev.slice(0, -1));
+        setFuture((prev) => [deepClone(currentProject), ...prev].slice(0, 80));
+        setProjects((prev) => prev.map((p) => p.id === previous.id ? previous : p));
+        setStatusMessage('Undo');
+      }
+
+      function handleRedo() {
+        if (!future.length || !currentProject) return;
+        const next = future[0];
+        setFuture((prev) => prev.slice(1));
+        setHistory((prev) => [...prev, deepClone(currentProject)].slice(-80));
+        setProjects((prev) => prev.map((p) => p.id === next.id ? next : p));
+        setStatusMessage('Redo');
+      }
+
+      function updateProject(projectId, updater, snapshot = true) {
+        setProjects((prev) => {
+          const existing = prev.find((p) => p.id === projectId);
+          if (!existing) return prev;
+          if (snapshot) {
+            setHistory((h) => [...h, deepClone(existing)].slice(-80));
+            setFuture([]);
+          }
+          const draft = deepClone(existing);
+          updater(draft);
+          draft.updatedAt = Date.now();
+          return prev.map((p) => p.id === projectId ? draft : p);
+        });
+      }
+
+      function renderThumbnailDataUrl(project) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 320;
+        canvas.height = 220;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const sx = canvas.width / project.width;
+        const sy = canvas.height / project.height;
+        const scale = Math.min(sx, sy);
+        ctx.save();
+        ctx.scale(scale, scale);
+        project.layers.filter((l) => l.visible).forEach((layer) => {
+          ctx.save();
+          ctx.globalAlpha = layer.opacity;
+          (layer.strokes || []).forEach((stroke) => drawStroke(ctx, stroke));
+          (layer.shapes || []).forEach((shape) => drawShape(ctx, shape));
+          (layer.texts || []).forEach((text) => drawText(ctx, text));
+          if (layer.image) {
+            const img = new Image();
+            img.src = layer.image.src;
+          }
+          ctx.restore();
+        });
+        ctx.restore();
+        return canvas.toDataURL('image/png', 0.8);
+      }
+
+      function redrawCanvas(replayLimit = null) {
+        const project = currentProject;
+        const canvas = canvasRef.current;
+        const overlay = overlayCanvasRef.current;
+        if (!project || !canvas || !overlay) return;
+
+        const viewport = viewportRef.current;
+        const rect = viewport?.getBoundingClientRect();
+        const width = Math.max(300, Math.floor(rect?.width || window.innerWidth));
+        const height = Math.max(300, Math.floor(rect?.height || window.innerHeight));
+
+        [canvas, overlay].forEach((c) => {
+          c.width = width * devicePixelRatio;
+          c.height = height * devicePixelRatio;
+          c.style.width = `${width}px`;
+          c.style.height = `${height}px`;
+        });
+
+        const ctx = canvas.getContext('2d');
+        const octx = overlay.getContext('2d');
+
+        ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+        octx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+        ctx.clearRect(0, 0, width, height);
+        octx.clearRect(0, 0, width, height);
+
+        ctx.save();
+        ctx.translate(width / 2 + canvasOffset.x, height / 2 + canvasOffset.y);
+        ctx.scale(canvasScale, canvasScale);
+        ctx.translate(-project.width / 2, -project.height / 2);
+
+        ctx.fillStyle = document.documentElement.classList.contains('dark') ? '#111827' : '#ffffff';
+        ctx.fillRect(0, 0, project.width, project.height);
+
+        if (settings.showGrid) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+          ctx.lineWidth = 1 / canvasScale;
+          for (let x = 0; x <= project.width; x += 64) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, project.height);
+            ctx.stroke();
+          }
+          for (let y = 0; y <= project.height; y += 64) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(project.width, y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        let strokeCount = 0;
+        project.layers.filter((l) => l.visible).forEach((layer) => {
+          ctx.save();
+          ctx.globalAlpha = layer.opacity;
+          (layer.strokes || []).forEach((stroke) => {
+            strokeCount += 1;
+            if (replayLimit !== null && strokeCount > replayLimit) return;
+            drawStroke(ctx, stroke);
+          });
+          (layer.shapes || []).forEach((shape) => drawShape(ctx, shape));
+          (layer.texts || []).forEach((text) => drawText(ctx, text));
+          if (layer.image?.src) {
+            const img = new Image();
+            img.onload = () => redrawCanvas(replayLimit);
+            img.src = layer.image.src;
+            if (img.complete) {
+              ctx.drawImage(img, layer.image.x || 0, layer.image.y || 0, layer.image.width || project.width, layer.image.height || project.height);
+            }
+          }
+          ctx.restore();
+        });
+
+        ctx.restore();
+
+        const draft = drawingStateRef.current.shapeDraft;
+        if (draft) {
+          octx.save();
+          octx.translate(width / 2 + canvasOffset.x, height / 2 + canvasOffset.y);
+          octx.scale(canvasScale, canvasScale);
+          octx.translate(-project.width / 2, -project.height / 2);
+          drawShape(octx, {
+            ...draft,
+            stroke: brushColor,
+            fill: activeShapeTool === 'rect' || activeShapeTool === 'ellipse' ? hexToRgba(secondaryColor, 0.18) : 'transparent',
+            strokeWidth: Math.max(2, brushSize / 2),
+            opacity: 0.9
+          });
+          octx.restore();
+        }
+      }
+
+      function getCanvasPoint(clientX, clientY) {
+        const viewport = viewportRef.current;
+        const rect = viewport.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const project = currentProject;
+        return {
+          x: (x - rect.width / 2 - canvasOffset.x) / canvasScale + project.width / 2,
+          y: (y - rect.height / 2 - canvasOffset.y) / canvasScale + project.height / 2
+        };
+      }
+
+      function activeLayer(project = currentProject) {
+        if (!project) return null;
+        return project.layers.find((l) => l.id === activeLayerId) || project.layers[project.layers.length - 1] || null;
+      }
+
+      function beginPointerAction(e) {
+        if (!currentProject) return;
+        const isPan = activeTool === 'pan' || drawingStateRef.current.spacePan || e.button === 1;
+        if (isPan) {
+          drawingStateRef.current.panning = true;
+          drawingStateRef.current.panStart = {
+            x: e.clientX - canvasOffset.x,
+            y: e.clientY - canvasOffset.y
+          };
+          setStatusMessage('Panning canvas');
+          return;
+        }
+
+        const layer = activeLayer();
+        if (!layer || layer.locked) {
+          setStatusMessage('Selected layer is locked');
+          return;
+        }
+
+        saveSnapshot('Stroke started');
+        const point = getCanvasPoint(e.clientX, e.clientY);
+
+        if (BRUSHES.some((b) => b.id === activeTool)) {
+          drawingStateRef.current.drawing = true;
+          drawingStateRef.current.currentStroke = {
+            id: uid(),
+            brush: activeTool,
+            color: brushColor,
+            size: brushSize,
+            opacity: brushOpacity,
+            points: [point]
+          };
+
+          updateProject(currentProject.id, (draft) => {
+            const targetLayer = draft.layers.find((l) => l.id === activeLayerId);
+            if (!targetLayer) return;
+            targetLayer.strokes.push(drawingStateRef.current.currentStroke);
+            draft.replayFrames.push({
+              type: 'stroke',
+              layerId: targetLayer.id,
+              payload: drawingStateRef.current.currentStroke
+            });
+            draft.thumbnail = renderThumbnailDataUrl(draft);
+          }, false);
+        } else if (SHAPE_TOOLS.some((s) => s.id === activeTool) && activeTool !== 'text') {
+          drawingStateRef.current.drawing = true;
+          drawingStateRef.current.shapeDraft = {
+            id: uid(),
+            type: activeTool,
+            x1: point.x,
+            y1: point.y,
+            x2: point.x,
+            y2: point.y
+          };
+        } else if (activeTool === 'text') {
+          const value = prompt('Enter text');
+          if (value) {
+            updateProject(currentProject.id, (draft) => {
+              const targetLayer = draft.layers.find((l) => l.id === activeLayerId);
+              if (!targetLayer) return;
+              targetLayer.texts.push({
+                id: uid(),
+                x: point.x,
+                y: point.y,
+                text: value,
+                color: brushColor,
+                size: Math.max(14, brushSize * 3),
+                weight: 700,
+                opacity: brushOpacity
+              });
+              draft.replayFrames.push({
+                type: 'text',
+                layerId: targetLayer.id,
+                payload: targetLayer.texts[targetLayer.texts.length - 1]
+              });
+              draft.thumbnail = renderThumbnailDataUrl(draft);
+            }, false);
+            setStatusMessage('Text added');
+          }
+        }
+      }
+
+      function movePointerAction(e) {
+        if (!currentProject) return;
+        if (drawingStateRef.current.panning) {
+          setCanvasOffset({
+            x: e.clientX - drawingStateRef.current.panStart.x,
+            y: e.clientY - drawingStateRef.current.panStart.y
+          });
+          return;
+        }
+
+        if (!drawingStateRef.current.drawing) return;
+        const point = getCanvasPoint(e.clientX, e.clientY);
+
+        if (drawingStateRef.current.currentStroke) {
+          const stroke = drawingStateRef.current.currentStroke;
+          const last = stroke.points[stroke.points.length - 1];
+          if (!last || distance(last, point) > 0.8) {
+            stroke.points.push(point);
+            updateProject(currentProject.id, (draft) => {
+              const targetLayer = draft.layers.find((l) => l.id === activeLayerId);
+              if (!targetLayer) return;
+              const targetStroke = targetLayer.strokes.find((s) => s.id === stroke.id);
+              if (targetStroke) {
+                targetStroke.points = [...stroke.points];
+              }
+            }, false);
+          }
+        }
+
+        if (drawingStateRef.current.shapeDraft) {
+          drawingStateRef.current.shapeDraft = {
+            ...drawingStateRef.current.shapeDraft,
+            x2: point.x,
+            y2: point.y
+          };
+          redrawCanvas();
+        }
+      }
+
+      function endPointerAction() {
+        if (!currentProject) return;
+
+        if (drawingStateRef.current.shapeDraft) {
+          const draftShape = drawingStateRef.current.shapeDraft;
+          updateProject(currentProject.id, (project) => {
+            const targetLayer = project.layers.find((l) => l.id === activeLayerId);
+            if (!targetLayer) return;
+            targetLayer.shapes.push({
+              ...draftShape,
+              stroke: brushColor,
+              fill: draftShape.type === 'rect' || draftShape.type === 'ellipse' ? hexToRgba(secondaryColor, 0.18) : 'transparent',
+              strokeWidth: Math.max(2, brushSize / 2),
+              opacity: brushOpacity
+            });
+            project.replayFrames.push({
+              type: 'shape',
+              layerId: targetLayer.id,
+              payload: targetLayer.shapes[targetLayer.shapes.length - 1]
+            });
+            project.thumbnail = renderThumbnailDataUrl(project);
+          }, false);
+          setStatusMessage(`${draftShape.type} added`);
+        } else if (drawingStateRef.current.currentStroke) {
+          updateProject(currentProject.id, (project) => {
+            project.thumbnail = renderThumbnailDataUrl(project);
+          }, false);
+          setStatusMessage(`${activeTool} stroke committed`);
+        }
+
+        drawingStateRef.current.drawing = false;
+        drawingStateRef.current.panning = false;
+        drawingStateRef.current.currentStroke = null;
+        drawingStateRef.current.shapeDraft = null;
+        redrawCanvas();
+      }
+
+      function handleWheel(e) {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? -0.08 : 0.08;
+        setCanvasScale((prev) => Math.min(4, Math.max(0.2, +(prev + delta).toFixed(2))));
+      }
+
+      function createNewProject() {
+        const project = createProject(`Untitled ${projects.length + 1}`);
+        project.folder = selectedFolder || 'All Projects';
+        setProjects((prev) => [project, ...prev]);
+        setCurrentProjectId(project.id);
+        setPage('draw');
+        setCanvasOffset({ x: 0, y: 0 });
+        setCanvasScale(1);
+        setHistory([]);
+        setFuture([]);
+        setStatusMessage('New project created');
+      }
+
+      function duplicateProject(projectId) {
+        const target = projects.find((p) => p.id === projectId);
+        if (!target) return;
+        const copy = deepClone(target);
+        copy.id = uid();
+        copy.name = `${target.name} Copy`;
+        copy.updatedAt = Date.now();
+        setProjects((prev) => [copy, ...prev]);
+        setStatusMessage('Project duplicated');
+      }
+
+      function deleteProject(projectId) {
+        const target = projects.find((p) => p.id === projectId);
+        if (!target) return;
+        const confirmed = window.confirm(`Delete "${target.name}"?`);
+        if (!confirmed) return;
+        const next = projects.filter((p) => p.id !== projectId);
+        setProjects(next);
+        if (currentProjectId === projectId) {
+          setCurrentProjectId(next[0]?.id || '');
+          setPage(next.length ? 'projects' : 'projects');
+        }
+        setStatusMessage('Project deleted');
+      }
+
+      function addLayer() {
+        if (!currentProject) return;
+        updateProject(currentProject.id, (draft) => {
+          const newLayer = {
+            id: uid(),
+            name: `Layer ${draft.layers.length}`,
+            visible: true,
+            opacity: 1,
+            locked: false,
+            strokes: [],
+            shapes: [],
+            texts: [],
+            image: null
+          };
+          draft.layers.unshift(newLayer);
+        });
+        setActiveLayerId((currentProject.layers[0] && currentProject.layers[0].id) || activeLayerId);
+        setStatusMessage('Layer added');
+      }
+
+      function removeLayer(layerId) {
+        if (!currentProject || currentProject.layers.length <= 1) return;
+        updateProject(currentProject.id, (draft) => {
+          draft.layers = draft.layers.filter((l) => l.id !== layerId);
+        });
+        const nextLayer = currentProject.layers.find((l) => l.id !== layerId);
+        if (nextLayer) setActiveLayerId(nextLayer.id);
+        setStatusMessage('Layer removed');
+      }
+
+      function toggleLayerVisibility(layerId) {
+        if (!currentProject) return;
+        updateProject(currentProject.id, (draft) => {
+          const layer = draft.layers.find((l) => l.id === layerId);
+          if (layer) layer.visible = !layer.visible;
+        }, false);
+        setStatusMessage('Layer visibility updated');
+      }
+
+      function toggleLayerLock(layerId) {
+        if (!currentProject) return;
+        updateProject(currentProject.id, (draft) => {
+          const layer = draft.layers.find((l) => l.id === layerId);
+          if (layer) layer.locked = !layer.locked;
+        }, false);
+        setStatusMessage('Layer lock updated');
+      }
+
+      function renameLayer(layerId) {
+        if (!currentProject) return;
+        const name = prompt('Layer name');
+        if (!name) return;
+        updateProject(currentProject.id, (draft) => {
+          const layer = draft.layers.find((l) => l.id === layerId);
+          if (layer) layer.name = name;
+        });
+        setStatusMessage('Layer renamed');
+      }
+
+      function moveLayer(layerId, direction) {
+        if (!currentProject) return;
+        updateProject(currentProject.id, (draft) => {
+          const index = draft.layers.findIndex((l) => l.id === layerId);
+          if (index < 0) return;
+          const targetIndex = direction === 'up' ? Math.max(0, index - 1) : Math.min(draft.layers.length - 1, index + 1);
+          const [item] = draft.layers.splice(index, 1);
+          draft.layers.splice(targetIndex, 0, item);
+        }, false);
+        setStatusMessage('Layer order updated');
+      }
+
+      function importImage(event) {
+        const file = event.target.files?.[0];
+        if (!file || !currentProject) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          updateProject(currentProject.id, (draft) => {
+            const layer = draft.layers.find((l) => l.id === activeLayerId);
+            if (!layer) return;
+            layer.image = {
+              src: String(reader.result),
+              x: 0,
+              y: 0,
+              width: draft.width,
+              height: draft.height
+            };
+            draft.thumbnail = renderThumbnailDataUrl(draft);
+          });
+          setStatusMessage('Image imported');
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+      }
+
+      function downloadBlob(filename, blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportRaster(type) {
+        if (!currentProject) return;
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = currentProject.width;
+        exportCanvas.height = currentProject.height;
+        const ctx = exportCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+        currentProject.layers.filter((l) => l.visible).forEach((layer) => {
+          ctx.save();
+          ctx.globalAlpha = layer.opacity;
+          if (layer.image?.src) {
+            const img = new Image();
+            img.src = layer.image.src;
+            if (img.complete) {
+              ctx.drawImage(img, layer.image.x || 0, layer.image.y || 0, layer.image.width || currentProject.width, layer.image.height || currentProject.height);
+            }
+          }
+          (layer.strokes || []).forEach((stroke) => drawStroke(ctx, stroke));
+          (layer.shapes || []).forEach((shape) => drawShape(ctx, shape));
+          (layer.texts || []).forEach((text) => drawText(ctx, text));
+          ctx.restore();
+        });
+
+        exportCanvas.toBlob((blob) => {
+          if (!blob) return;
+          downloadBlob(`${currentProject.name}.${type === 'image/jpeg' ? 'jpg' : 'png'}`, blob);
+          setStatusMessage(`Exported ${type === 'image/jpeg' ? 'JPG' : 'PNG'}`);
+        }, type, 0.95);
+      }
+
+      function exportSVGFile() {
+        if (!currentProject) return;
+        const svg = exportSvg(currentProject);
+        downloadBlob(`${currentProject.name}.svg`, new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+        setStatusMessage('Exported SVG');
+      }
+
+      function exportPDF() {
+        if (!currentProject) return;
+        const win = window.open('', '_blank');
+        const svg = exportSvg(currentProject);
+        if (!win) return;
+        win.document.write(`<html><head><title>${currentProject.name}</title></head><body style="margin:0;padding:0;display:flex;align-items:center;justify-content:center;background:#111827;">${svg}<script>window.onload=function(){window.print()}</script></body></html>`);
+        win.document.close();
+        setStatusMessage('PDF print dialog opened');
+      }
+
+      function createPaletteFromCurrent() {
+        const name = newPaletteName.trim() || `Palette ${customPalettes.length + 1}`;
+        const palette = {
+          name,
+          colors: [brushColor, secondaryColor, '#ffffff', '#111827', '#5B6FFF', '#22C55E']
+        };
+        setCustomPalettes((prev) => [palette, ...prev]);
+        setNewPaletteName('');
+        setStatusMessage('Palette saved');
+      }
+
+      function createCustomBrush() {
+        const name = customBrushName.trim() || `Custom ${customBrushes.length + 1}`;
+        const payload = {
+          id: createId(),
+          name,
+          baseBrush: activeTool,
+          color: brushColor,
+          size: brushSize,
+          opacity: brushOpacity
+        };
+        setCustomBrushes((prev) => [payload, ...prev]);
+        setCustomBrushName('');
+        setShowCustomBrushModal(false);
+        setStatusMessage('Custom brush created');
+      }
+
+      function playReplay() {
+        if (!currentProject) return;
+        const strokes = currentProject.layers.flatMap((l) => l.strokes || []);
+        if (!strokes.length) {
+          setStatusMessage('Nothing to replay yet');
+          return;
+        }
+        setIsReplaying(true);
+        setReplayProgress(0);
+        let frame = 0;
+        const total = strokes.length;
+        const timer = setInterval(() => {
+          frame += 1;
+          setReplayProgress(frame / total);
+          redrawCanvas(frame);
+          if (frame >= total) {
+            clearInterval(timer);
+            setIsReplaying(false);
+            setReplayProgress(1);
+            setTimeout(() => redrawCanvas(), 400);
+            setStatusMessage('Replay complete');
+          }
+        }, 120);
+      }
+
+      const allPalettes = [...DEFAULT_PALETTES, ...customPalettes];
+
+      const filteredProjects = projects.filter((project) => {
+        const matchesSearch = project.name.toLowerCase().includes(search.toLowerCase());
+        const matchesFolder = selectedFolder === 'All Projects' || project.folder === selectedFolder;
+        const matchesFilter =
+          projectFilter === 'all' ||
+          (projectFilter === 'favorites' && project.favorite) ||
+          (projectFilter === 'recent' && Date.now() - project.updatedAt < 1000 * 60 * 60 * 24 * 7);
+        return matchesSearch && matchesFolder && matchesFilter;
+      });
+
+      function NavButton({ id, label, icon }) {
+        const active = page === id;
+        return (
+          <button
+            onClick={() => setPage(id)}
+            className={[
+              'w-full rounded-2xl px-4 py-3 flex items-center gap-3 transition-all duration-200 text-left',
+              active ? 'tool-active' : 'bg-white/50 dark:bg-slate-900/50 hover:bg-white/80 dark:hover:bg-slate-800/80'
+            ].join(' ')}
+          >
+            <span className="text-lg">{icon}</span>
+            <span className="font-medium">{label}</span>
+          </button>
+        );
+      }
+
+      function ProjectsPage() {
+        return (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 xl:grid-cols-[280px_minmax(0,1fr)] gap-4 h-full">
+            <div className="glass rounded-3xl p-4 md:p-5 flex flex-col gap-4">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] text-ink-500 font-semibold">InkForge Studio</p>
+                    <h1 className="text-2xl md:text-3xl font-bold mt-2">Projects</h1>
+                  </div>
+                  <button
+                    onClick={createNewProject}
+                    className="rounded-2xl px-4 py-2.5 bg-ink-600 hover:bg-ink-500 text-white font-semibold shadow-glow transition"
+                  >
+                    New
+                  </button>
+                </div>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-3">
+                  Organize, search, filter, and jump back into your artwork with live thumbnails and autosave.
+                </p>
+              </div>
+
+              <div className="glass rounded-2xl p-3">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search projects..."
+                  className="w-full bg-transparent outline-none text-sm placeholder:text-slate-400"
+                />
+              </div>
+
+              <SectionCard title="Folders" subtitle="Keep workspaces organized">
+                <div className="space-y-2">
+                  {folders.map((folder) => (
+                    <button
+                      key={folder}
+                      onClick={() => setSelectedFolder(folder)}
+                      className={[
+                        'w-full rounded-2xl px-3 py-2.5 text-left text-sm transition',
+                        selectedFolder === folder
+                          ? 'bg-ink-600 text-white'
+                          : 'bg-white/50 dark:bg-slate-900/50 hover:bg-white/80 dark:hover:bg-slate-800/80'
+                      ].join(' ')}
+                    >
+                      {folder}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => {
+                      const name = prompt('New folder name');
+                      if (!name) return;
+                      setFolders((prev) => Array.from(new Set([...prev, name])));
+                      setSelectedFolder(name);
+                    }}
+                    className="w-full rounded-2xl px-3 py-2.5 text-left text-sm bg-white/50 dark:bg-slate-900/50 hover:bg-white/80 dark:hover:bg-slate-800/80 transition"
+                  >
+                    + Create folder
+                  </button>
+                </div>
+              </SectionCard>
+
+              <SectionCard title="Filters" subtitle="Refine your library">
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'recent', label: 'Recent' },
+                    { id: 'favorites', label: 'Favs' }
+                  ].map((filter) => (
+                    <button
+                      key={filter.id}
+                      onClick={() => setProjectFilter(filter.id)}
+                      className={[
+                        'rounded-2xl px-3 py-2 text-sm font-medium transition',
+                        projectFilter === filter.id
+                          ? 'bg-ink-600 text-white'
+                          : 'bg-white/50 dark:bg-slate-900/50 hover:bg-white/80 dark:hover:bg-slate-800/80'
+                      ].join(' ')}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+              </SectionCard>
+
+              <SectionCard title="Quick Stats">
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3">
+                    <p className="text-slate-500 dark:text-slate-400">Projects</p>
+                    <p className="text-2xl font-bold mt-1">{projects.length}</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3">
+                    <p className="text-slate-500 dark:text-slate-400">Folders</p>
+                    <p className="text-2xl font-bold mt-1">{folders.length - 1}</p>
+                  </div>
+                </div>
+              </SectionCard>
+            </div>
+
+            <div className="min-h-0 flex flex-col gap-4">
+              <div className="glass rounded-3xl p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-semibold">Creative workspace</h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Premium drawing workflows inspired by Procreate, Photoshop, Figma, and Krita.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    onClick={() => setTheme((prev) => prev === 'dark' ? 'light' : 'dark')}
+                    className="rounded-2xl px-4 py-2.5 bg-white/60 dark:bg-slate-900/60 hover:bg-white/80 dark:hover:bg-slate-800/80 transition"
+                  >
+                    {document.documentElement.classList.contains('dark') ? '☀️ Light' : '🌙 Dark'}
+                  </button>
+                  <button
+                    onClick={() => setPage('settings')}
+                    className="rounded-2xl px-4 py-2.5 bg-white/60 dark:bg-slate-900/60 hover:bg-white/80 dark:hover:bg-slate-800/80 transition"
+                  >
+                    Settings
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+                {filteredProjects.map((project, index) => (
+                  <motion.div
+                    key={project.id}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.04 }}
+                    className="glass rounded-3xl overflow-hidden group"
+                  >
+                    <button
+                      onClick={() => {
+                        setCurrentProjectId(project.id);
+                        setPage('draw');
+                        setCanvasScale(1);
+                        setCanvasOffset({ x: 0, y: 0 });
+                        setHistory([]);
+                        setFuture([]);
+                      }}
+                      className="w-full text-left"
+                    >
+                      <div className="h-48 bg-slate-200 dark:bg-slate-800 relative overflow-hidden">
+                        {project.thumbnail ? (
+                          <img src={project.thumbnail} alt={project.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="h-full w-full canvas-grid flex items-center justify-center text-slate-400">
+                            <div className="text-center">
+                              <div className="text-4xl mb-2">🎨</div>
+                              <div className="text-sm">No preview yet</div>
+                            </div>
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition" />
+                      </div>
+                    </button>
+
+                    <div className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-base truncate">{project.name}</h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{formatDate(project.updatedAt)}</p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, favorite: !p.favorite } : p));
+                          }}
+                          className="text-xl"
+                          title="Toggle favorite"
+                        >
+                          {project.favorite ? '⭐' : '☆'}
+                        </button>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-2 text-xs">
+                        <span className="px-2 py-1 rounded-full bg-white/60 dark:bg-slate-900/60">{project.folder}</span>
+                        <span className="px-2 py-1 rounded-full bg-white/60 dark:bg-slate-900/60">{project.layers.length} layers</span>
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-3 gap-2">
+                        <button
+                          onClick={() => {
+                            setCurrentProjectId(project.id);
+                            setPage('draw');
+                            setCanvasScale(1);
+                            setCanvasOffset({ x: 0, y: 0 });
+                          }}
+                          className="rounded-2xl px-3 py-2 text-sm bg-ink-600 text-white hover:bg-ink-500 transition"
+                        >
+                          Open
+                        </button>
+                        <button
+                          onClick={() => duplicateProject(project.id)}
+                          className="rounded-2xl px-3 py-2 text-sm bg-white/60 dark:bg-slate-900/60 hover:bg-white/80 dark:hover:bg-slate-800/80 transition"
+                        >
+                          Copy
+                        </button>
+                        <button
+                          onClick={() => deleteProject(project.id)}
+                          className="rounded-2xl px-3 py-2 text-sm bg-rose-500/90 text-white hover:bg-rose-500 transition"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+
+                {!filteredProjects.length ? (
+                  <div className="glass rounded-3xl p-8 text-center text-slate-500 dark:text-slate-400 col-span-full">
+                    <div className="text-4xl mb-3">🗂️</div>
+                    <p className="font-semibold text-slate-700 dark:text-slate-200">No projects found</p>
+                    <p className="text-sm mt-2">Try a different search, folder, or filter.</p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </motion.div>
+        );
+      }
+
+      function DrawPage() {
+        if (!currentProject) {
+          return (
+            <div className="glass rounded-3xl p-8 text-center">
+              <p className="text-lg font-semibold">No project selected</p>
+              <button
+                onClick={() => setPage('projects')}
+                className="mt-4 rounded-2xl px-4 py-2.5 bg-ink-600 text-white"
+              >
+                Go to Projects
+              </button>
+            </div>
+          );
+        }
+
+        const visibleLayers = [...currentProject.layers];
+
+        return (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="h-full relative">
+            <div className="absolute top-4 left-4 right-4 z-30 pointer-events-none">
+              <div className="flex items-start justify-between gap-4">
+                <div className="glass rounded-3xl px-4 py-3 flex items-center gap-3 pointer-events-auto shadow-glass">
+                  <button onClick={() => setPage('projects')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60 hover:bg-white/80 dark:hover:bg-slate-800/80 transition">
+                    ← Projects
+                  </button>
+                  <div>
+                    <p className="font-semibold">{currentProject.name}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{statusMessage}</p>
+                  </div>
+                </div>
+
+                <div className="glass rounded-3xl px-3 py-3 flex items-center gap-2 flex-wrap pointer-events-auto shadow-glass">
+                  <button onClick={handleUndo} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Undo</button>
+                  <button onClick={handleRedo} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Redo</button>
+                  <button onClick={() => saveSnapshot('Saved snapshot')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Save</button>
+                  <button onClick={playReplay} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Replay</button>
+                  <div className="h-10 w-px bg-slate-300/60 dark:bg-slate-700/60" />
+                  <button onClick={() => exportRaster('image/png')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">PNG</button>
+                  <button onClick={() => exportRaster('image/jpeg')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">JPG</button>
+                  <button onClick={exportSVGFile} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">SVG</button>
+                  <button onClick={exportPDF} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">PDF</button>
+                </div>
+              </div>
+            </div>
+
+            <div className="absolute left-4 top-24 bottom-4 z-20 flex flex-col gap-4 pointer-events-none">
+              <div className="glass rounded-[28px] p-3 flex flex-col gap-2 pointer-events-auto shadow-glass">
+                {BRUSHES.map((tool) => (
+                  <ToolbarButton
+                    key={tool.id}
+                    active={activeTool === tool.id}
+                    onClick={() => setActiveTool(tool.id)}
+                    title={tool.name}
+                  >
+                    <span className="text-base">{tool.icon}</span>
+                  </ToolbarButton>
+                ))}
+                <ToolbarButton active={activeTool === 'pan'} onClick={() => setActiveTool('pan')} title="Pan">
+                  🖐️
+                </ToolbarButton>
+              </div>
+
+              <div className="glass rounded-[28px] p-3 flex flex-col gap-2 pointer-events-auto shadow-glass">
+                {SHAPE_TOOLS.map((tool) => (
+                  <ToolbarButton
+                    key={tool.id}
+                    active={activeTool === tool.id}
+                    onClick={() => {
+                      setActiveTool(tool.id);
+                      setActiveShapeTool(tool.id);
+                    }}
+                    title={tool.name}
+                  >
+                    <span className="text-base">{tool.icon}</span>
+                  </ToolbarButton>
+                ))}
+              </div>
+            </div>
+
+            <div className="absolute right-4 top-24 bottom-4 z-20 w-[320px] max-w-[calc(100vw-2rem)] hidden lg:flex flex-col gap-4 pointer-events-none">
+              <div className="glass rounded-3xl p-4 pointer-events-auto panel-scroll overflow-auto shadow-glass">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold">Brush Studio</h3>
+                  <button
+                    onClick={() => setShowCustomBrushModal(true)}
+                    className="rounded-2xl px-3 py-2 text-xs bg-ink-600 text-white"
+                  >
+                    Create
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span>Primary</span>
+                      <span className="text-slate-500 dark:text-slate-400">{brushColor}</span>
+                    </div>
+                    <input type="color" value={brushColor} onChange={(e) => setBrushColor(e.target.value)} className="mt-2 h-12 w-full rounded-2xl bg-transparent" />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span>Secondary</span>
+                      <span className="text-slate-500 dark:text-slate-400">{secondaryColor}</span>
+                    </div>
+                    <input type="color" value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="mt-2 h-12 w-full rounded-2xl bg-transparent" />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-sm mb-2">
+                      <span>Size</span>
+                      <span>{brushSize}px</span>
+                    </div>
+                    <input type="range" min="1" max="100" value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} className="range-input w-full" />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-sm mb-2">
+                      <span>Opacity</span>
+                      <span>{Math.round(brushOpacity * 100)}%</span>
+                    </div>
+                    <input type="range" min="0.05" max="1" step="0.01" value={brushOpacity} onChange={(e) => setBrushOpacity(Number(e.target.value))} className="range-input w-full" />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-sm mb-2">
+                      <span>Zoom</span>
+                      <span>{Math.round(canvasScale * 100)}%</span>
+                    </div>
+                    <input type="range" min="0.2" max="4" step="0.01" value={canvasScale} onChange={(e) => setCanvasScale(Number(e.target.value))} className="range-input w-full" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass rounded-3xl p-4 pointer-events-auto panel-scroll overflow-auto shadow-glass">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold">Palettes</h3>
+                  <button
+                    onClick={createPaletteFromCurrent}
+                    className="rounded-2xl px-3 py-2 text-xs bg-white/60 dark:bg-slate-900/60"
+                  >
+                    Save
+                  </button>
+                </div>
+                <input
+                  value={newPaletteName}
+                  onChange={(e) => setNewPaletteName(e.target.value)}
+                  placeholder="Palette name"
+                  className="mt-3 w-full rounded-2xl px-3 py-2.5 bg-white/60 dark:bg-slate-900/60 outline-none"
+                />
+                <div className="mt-4 space-y-3">
+                  {allPalettes.map((palette, index) => (
+                    <div key={`${palette.name}-${index}`} className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium">{palette.name}</p>
+                        {index >= DEFAULT_PALETTES.length ? (
+                          <button
+                            onClick={() => setCustomPalettes((prev) => prev.filter((_, i) => i !== index - DEFAULT_PALETTES.length))}
+                            className="text-xs text-rose-500"
+                          >
+                            Remove
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="flex gap-2 mt-3 flex-wrap">
+                        {palette.colors.map((color) => (
+                          <button
+                            key={color}
+                            onClick={() => setBrushColor(color)}
+                            className="h-8 w-8 rounded-xl border border-white/30"
+                            style={{ background: color }}
+                            title={color}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="glass rounded-3xl p-4 pointer-events-auto panel-scroll overflow-auto shadow-glass">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold">Layers</h3>
+                  <button onClick={addLayer} className="rounded-2xl px-3 py-2 text-xs bg-ink-600 text-white">Add</button>
+                </div>
+                <div className="space-y-2">
+                  {visibleLayers.map((layer) => (
+                    <div
+                      key={layer.id}
+                      className={[
+                        'rounded-2xl p-3 transition border',
+                        layer.id === activeLayerId
+                          ? 'bg-ink-600 text-white border-transparent'
+                          : 'bg-white/50 dark:bg-slate-900/50 border-white/20 dark:border-slate-700/60'
+                      ].join(' ')}
+                    >
+                      <button onClick={() => setActiveLayerId(layer.id)} className="w-full text-left">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-medium truncate">{layer.name}</p>
+                            <p className={`text-xs mt-1 ${layer.id === activeLayerId ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'}`}>
+                              {layer.strokes.length + layer.shapes.length + layer.texts.length} items
+                            </p>
+                          </div>
+                          <div className="flex gap-1">
+                            <button onClick={(e) => { e.stopPropagation(); toggleLayerVisibility(layer.id); }} className="h-8 w-8 rounded-xl bg-black/10 text-xs">
+                              {layer.visible ? '👁️' : '🚫'}
+                            </button>
+                            <button onClick={(e) => { e.stopPropagation(); toggleLayerLock(layer.id); }} className="h-8 w-8 rounded-xl bg-black/10 text-xs">
+                              {layer.locked ? '🔒' : '🔓'}
+                            </button>
+                          </div>
+                        </div>
+                      </button>
+                      <div className="grid grid-cols-4 gap-1 mt-3">
+                        <button onClick={() => renameLayer(layer.id)} className="rounded-xl px-2 py-2 text-xs bg-black/10">Name</button>
+                        <button onClick={() => moveLayer(layer.id, 'up')} className="rounded-xl px-2 py-2 text-xs bg-black/10">Up</button>
+                        <button onClick={() => moveLayer(layer.id, 'down')} className="rounded-xl px-2 py-2 text-xs bg-black/10">Down</button>
+                        <button onClick={() => removeLayer(layer.id)} className="rounded-xl px-2 py-2 text-xs bg-black/10">Del</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="h-full pt-24 pb-4 px-4">
+              <div
+                ref={viewportRef}
+                onWheel={handleWheel}
+                onPointerDown={beginPointerAction}
+                onPointerMove={movePointerAction}
+                onPointerUp={endPointerAction}
+                onPointerLeave={endPointerAction}
+                className="h-full w-full rounded-[32px] glass relative overflow-hidden touch-none canvas-grid"
+              >
+                <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
+                <canvas ref={overlayCanvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+
+                <div className="absolute bottom-4 left-4 right-4 flex flex-col md:flex-row gap-3 items-start md:items-center justify-between pointer-events-none">
+                  <div className="glass rounded-3xl px-4 py-3 flex items-center gap-3 pointer-events-auto">
+                    <label className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60 cursor-pointer">
+                      Import
+                      <input type="file" accept="image/*" onChange={importImage} className="hidden" />
+                    </label>
+                    <button onClick={() => setCanvasScale((s) => Math.max(0.2, +(s - 0.1).toFixed(2)))} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60 pointer-events-auto">-</button>
+                    <button onClick={() => setCanvasScale(1)} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60 pointer-events-auto">{Math.round(canvasScale * 100)}%</button>
+                    <button onClick={() => setCanvasScale((s) => Math.min(4, +(s + 0.1).toFixed(2)))} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60 pointer-events-auto">+</button>
+                    <button onClick={() => { setCanvasOffset({ x: 0, y: 0 }); setCanvasScale(1); }} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60 pointer-events-auto">
+                      Reset View
+                    </button>
+                  </div>
+
+                  <div className="glass rounded-3xl px-4 py-3 flex items-center gap-3 pointer-events-auto">
+                    <button onClick={() => setShowShortcuts(true)} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Shortcuts</button>
+                    <button onClick={() => setPage('settings')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Settings</button>
+                    <button onClick={() => setTheme((prev) => prev === 'dark' ? 'light' : 'dark')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">
+                      Theme
+                    </button>
+                  </div>
+                </div>
+
+                {isReplaying ? (
+                  <div className="absolute top-4 left-1/2 -translate-x-1/2 glass rounded-3xl px-4 py-3 z-20">
+                    <div className="flex items-center gap-3 min-w-[240px]">
+                      <div className="h-2 flex-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div className="h-full bg-ink-600 transition-all" style={{ width: `${replayProgress * 100}%` }} />
+                      </div>
+                      <span className="text-xs font-semibold">{Math.round(replayProgress * 100)}%</span>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="absolute right-4 bottom-4 lg:hidden z-20">
+                  <div className="glass rounded-3xl p-3 w-[280px] max-w-[75vw] panel-scroll overflow-auto max-h-[60vh]">
+                    <div className="grid grid-cols-4 gap-2">
+                      {BRUSHES.slice(0, 8).map((tool) => (
+                        <button
+                          key={tool.id}
+                          onClick={() => setActiveTool(tool.id)}
+                          className={[
+                            'rounded-2xl p-2 text-xs',
+                            activeTool === tool.id ? 'tool-active' : 'bg-white/60 dark:bg-slate-900/60'
+                          ].join(' ')}
+                        >
+                          <div>{tool.icon}</div>
+                          <div className="mt-1">{tool.name}</div>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="mt-4">
+                      <input type="color" value={brushColor} onChange={(e) => setBrushColor(e.target.value)} className="w-full h-10" />
+                    </div>
+
+                    <div className="mt-3">
+                      <input type="range" min="1" max="100" value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} className="w-full range-input" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {showShortcuts ? (
+              <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div className="glass rounded-[32px] p-6 w-full max-w-2xl">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xl font-semibold">Keyboard Shortcuts</h3>
+                    <button onClick={() => setShowShortcuts(false)} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Close</button>
+                  </div>
+                  <div className="grid md:grid-cols-2 gap-3 mt-6 text-sm">
+                    {[
+                      ['B', 'Pencil'],
+                      ['E', 'Eraser'],
+                      ['V / H / Space', 'Pan tool'],
+                      ['T', 'Text tool'],
+                      ['G', 'Rectangle tool'],
+                      ['[ / ]', 'Brush size'],
+                      ['Ctrl/Cmd + Z', 'Undo'],
+                      ['Ctrl/Cmd + Y', 'Redo'],
+                      ['Ctrl/Cmd + S', 'Save snapshot'],
+                      ['?', 'Toggle shortcuts']
+                    ].map(([key, action]) => (
+                      <div key={key} className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
+                        <span>{action}</span>
+                        <span className="font-semibold">{key}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {showCustomBrushModal ? (
+              <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div className="glass rounded-[32px] p-6 w-full max-w-lg">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xl font-semibold">Custom Brush Creator</h3>
+                    <button onClick={() => setShowCustomBrushModal(false)} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Close</button>
+                  </div>
+                  <div className="mt-5 space-y-4">
+                    <input
+                      value={customBrushName}
+                      onChange={(e) => setCustomBrushName(e.target.value)}
+                      placeholder="Brush name"
+                      className="w-full rounded-2xl px-4 py-3 bg-white/60 dark:bg-slate-900/60 outline-none"
+                    />
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3">
+                        <p className="text-slate-500 dark:text-slate-400">Base</p>
+                        <p className="font-semibold mt-1">{activeTool}</p>
+                      </div>
+                      <div className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3">
+                        <p className="text-slate-500 dark:text-slate-400">Size / Opacity</p>
+                        <p className="font-semibold mt-1">{brushSize}px / {Math.round(brushOpacity * 100)}%</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <button onClick={createCustomBrush} className="flex-1 rounded-2xl px-4 py-3 bg-ink-600 text-white font-semibold">Create Brush</button>
+                      <button onClick={() => setShowCustomBrushModal(false)} className="flex-1 rounded-2xl px-4 py-3 bg-white/60 dark:bg-slate-900/60">Cancel</button>
+                    </div>
+
+                    {customBrushes.length ? (
+                      <div>
+                        <p className="text-sm font-semibold mb-3">Saved Custom Brushes</p>
+                        <div className="space-y-2 max-h-48 overflow-auto thin-scroll">
+                          {customBrushes.map((brush) => (
+                            <div key={brush.id} className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3 flex items-center justify-between gap-3">
+                              <div>
+                                <p className="font-medium">{brush.name}</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">{brush.baseBrush} • {brush.size}px</p>
+                              </div>
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => {
+                                    setActiveTool(brush.baseBrush);
+                                    setBrushColor(brush.color);
+                                    setBrushSize(brush.size);
+                                    setBrushOpacity(brush.opacity);
+                                    setShowCustomBrushModal(false);
+                                  }}
+                                  className="rounded-xl px-3 py-2 text-xs bg-ink-600 text-white"
+                                >
+                                  Use
+                                </button>
+                                <button
+                                  onClick={() => setCustomBrushes((prev) => prev.filter((b) => b.id !== brush.id))}
+                                  className="rounded-xl px-3 py-2 text-xs bg-white/60 dark:bg-slate-900/60"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </motion.div>
+        );
+      }
+
+      function SettingsPage() {
+        return (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4">
+            <div className="space-y-4">
+              <div className="glass rounded-3xl p-5 md:p-6">
+                <p className="text-xs uppercase tracking-[0.2em] text-ink-500 font-semibold">Preferences</p>
+                <h1 className="text-2xl md:text-3xl font-bold mt-2">Settings</h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-3">
+                  Personalize theme, shortcuts, performance, and workspace feel for a premium creative workflow.
+                </p>
+              </div>
+
+              <SectionCard title="Appearance" subtitle="Themes, compact UI, and animations">
+                <div className="grid md:grid-cols-3 gap-3">
+                  {THEMES.map((item) => (
+                    <button
+                      key={item}
+                      onClick={() => setTheme(item)}
+                      className={[
+                        'rounded-2xl p-4 text-left transition',
+                        theme === item ? 'bg-ink-600 text-white' : 'bg-white/50 dark:bg-slate-900/50 hover:bg-white/80 dark:hover:bg-slate-800/80'
+                      ].join(' ')}
+                    >
+                      <p className="font-semibold capitalize">{item}</p>
+                      <p className={`text-xs mt-1 ${theme === item ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'}`}>
+                        {item === 'system' ? 'Follows your device' : item === 'light' ? 'Bright studio interface' : 'Low-glare focus mode'}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-3 mt-4">
+                  <button
+                    onClick={() => setSettings((prev) => ({ ...prev, enableAnimations: !prev.enableAnimations }))}
+                    className="rounded-2xl p-4 bg-white/50 dark:bg-slate-900/50 flex items-center justify-between"
+                  >
+                    <div>
+                      <p className="font-medium">Smooth animations</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Micro-interactions and motion polish</p>
+                    </div>
+                    <span>{settings.enableAnimations ? 'On' : 'Off'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => setSettings((prev) => ({ ...prev, compactUi: !prev.compactUi }))}
+                    className="rounded-2xl p-4 bg-white/50 dark:bg-slate-900/50 flex items-center justify-between"
+                  >
+                    <div>
+                      <p className="font-medium">Compact interface</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Denser panels and smaller controls</p>
+                    </div>
+                    <span>{settings.compactUi ? 'On' : 'Off'}</span>
+                  </button>
+                </div>
+              </SectionCard>
+
+              <SectionCard title="Performance" subtitle="Tune rendering and autosave">
+                <div className="grid md:grid-cols-3 gap-3">
+                  {['balanced', 'high', 'ultra'].map((level) => (
+                    <button
+                      key={level}
+                      onClick={() => setSettings((prev) => ({ ...prev, performance: level }))}
+                      className={[
+                        'rounded-2xl p-4 text-left transition',
+                        settings.performance === level ? 'bg-ink-600 text-white' : 'bg-white/50 dark:bg-slate-900/50'
+                      ].join(' ')}
+                    >
+                      <p className="font-semibold capitalize">{level}</p>
+                      <p className={`text-xs mt-1 ${settings.performance === level ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'}`}>
+                        {level === 'balanced' ? 'Efficient rendering' : level === 'high' ? 'Best default workflow' : 'Visual quality priority'}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-3 mt-4">
+                  <button
+                    onClick={() => setSettings((prev) => ({ ...prev, showGrid: !prev.showGrid }))}
+                    className="rounded-2xl p-4 bg-white/50 dark:bg-slate-900/50 flex items-center justify-between"
+                  >
+                    <div>
+                      <p className="font-medium">Canvas grid</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Helps alignment on the infinite workspace</p>
+                    </div>
+                    <span>{settings.showGrid ? 'Visible' : 'Hidden'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => setSettings((prev) => ({ ...prev, palmRejection: !prev.palmRejection }))}
+                    className="rounded-2xl p-4 bg-white/50 dark:bg-slate-900/50 flex items-center justify-between"
+                  >
+                    <div>
+                      <p className="font-medium">Palm rejection</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Tablet-friendly drawing behavior</p>
+                    </div>
+                    <span>{settings.palmRejection ? 'Enabled' : 'Disabled'}</span>
+                  </button>
+                </div>
+
+                <div className="mt-4 rounded-2xl bg-white/50 dark:bg-slate-900/50 p-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span>Autosave interval</span>
+                    <span>{settings.autosaveInterval}s</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="2"
+                    max="30"
+                    value={settings.autosaveInterval}
+                    onChange={(e) => setSettings((prev) => ({ ...prev, autosaveInterval: Number(e.target.value) }))}
+                    className="w-full mt-3 range-input"
+                  />
+                </div>
+              </SectionCard>
+
+              <SectionCard title="Shortcut Presets" subtitle="Fast keyboard-centric workflows">
+                <div className="grid md:grid-cols-3 gap-3">
+                  {['default', 'design', 'illustration'].map((preset) => (
+                    <button
+                      key={preset}
+                      onClick={() => setSettings((prev) => ({ ...prev, shortcutPreset: preset }))}
+                      className={[
+                        'rounded-2xl p-4 text-left transition',
+                        settings.shortcutPreset === preset ? 'bg-ink-600 text-white' : 'bg-white/50 dark:bg-slate-900/50'
+                      ].join(' ')}
+                    >
+                      <p className="font-semibold capitalize">{preset}</p>
+                      <p className={`text-xs mt-1 ${settings.shortcutPreset === preset ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'}`}>
+                        {preset === 'default' ? 'Balanced standard layout' : preset === 'design' ? 'Figma-like quick actions' : 'Painter-focused muscle memory'}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </SectionCard>
+            </div>
+
+            <div className="space-y-4">
+              <SectionCard title="Architecture Notes" subtitle="Collaboration-ready foundation">
+                <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
+                  <li className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3">Layered project model designed for future real-time sync and multiplayer cursors.</li>
+                  <li className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3">Replay frames capture actions progressively for time-lapse and potential event sourcing.</li>
+                  <li className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3">Autosave persists local project state for offline-capable workflows.</li>
+                </ul>
+              </SectionCard>
+
+              <SectionCard title="Workspace Status">
+                <div className="space-y-3 text-sm">
+                  <div className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
+                    <span>Theme</span>
+                    <span className="font-semibold capitalize">{theme}</span>
+                  </div>
+                  <div className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
+                    <span>Projects</span>
+                    <span className="font-semibold">{projects.length}</span>
+                  </div>
+                  <div className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
+                    <span>Custom palettes</span>
+                    <span className="font-semibold">{customPalettes.length}</span>
+                  </div>
+                  <div className="rounded-2xl bg-white/50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
+                    <span>Custom brushes</span>
+                    <span className="font-semibold">{customBrushes.length}</span>
+                  </div>
+                </div>
+              </SectionCard>
+
+              <SectionCard
+                title="Quick Actions"
+                right={
+                  <button onClick={() => setPage('draw')} className="rounded-2xl px-3 py-2 text-xs bg-ink-600 text-white">
+                    Open Canvas
+                  </button>
+                }
+              >
+                <div className="grid grid-cols-1 gap-2">
+                  <button onClick={createNewProject} className="rounded-2xl px-4 py-3 bg-white/50 dark:bg-slate-900/50 text-left">
+                    Create blank project
+                  </button>
+                  <button onClick={() => setShowShortcuts(true)} className="rounded-2xl px-4 py-3 bg-white/50 dark:bg-slate-900/50 text-left">
+                    View keyboard shortcuts
+                  </button>
+                  <button
+                    onClick={() => {
+                      localStorage.clear();
+                      window.location.reload();
+                    }}
+                    className="rounded-2xl px-4 py-3 bg-rose-500/90 text-white text-left"
+                  >
+                    Reset local workspace
+                  </button>
+                </div>
+              </SectionCard>
+            </div>
+          </motion.div>
+        );
+      }
+
+      return (
+        <div className="h-full p-3 md:p-4 lg:p-5">
+          <div className="h-full grid grid-cols-1 lg:grid-cols-[92px_minmax(0,1fr)] gap-4">
+            <div className="glass rounded-[32px] p-3 hidden lg:flex flex-col items-center justify-between">
+              <div className="flex flex-col items-center gap-3 w-full">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="h-14 w-14 rounded-3xl bg-gradient-to-br from-ink-600 via-indigo-500 to-sky-400 text-white flex items-center justify-center text-xl font-black shadow-glow"
+                >
+                  IF
+                </motion.div>
+
+                <div className="flex flex-col gap-3 w-full">
+                  <NavButton id="projects" label="Projects" icon="🗂️" />
+                  <NavButton id="draw" label="Draw" icon="🎨" />
+                  <NavButton id="settings" label="Settings" icon="⚙️" />
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center gap-3 w-full">
+                <button
+                  onClick={() => setTheme((prev) => prev === 'dark' ? 'light' : 'dark')}
+                  className="w-full rounded-2xl px-3 py-3 bg-white/50 dark:bg-slate-900/50 hover:bg-white/80 dark:hover:bg-slate-800/80 transition"
+                >
+                  {document.documentElement.classList.contains('dark') ? '☀️' : '🌙'}
+                </button>
+                <button
+                  onClick={() => setShowShortcuts(true)}
+                  className="w-full rounded-2xl px-3 py-3 bg-white/50 dark:bg-slate-900/50 hover:bg-white/80 dark:hover:bg-slate-800/80 transition"
+                >
+                  ⌨️
+                </button>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex flex-col gap-4">
+              <div className="glass rounded-[32px] p-3 lg:hidden flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-ink-600 via-indigo-500 to-sky-400 text-white flex items-center justify-center font-black">IF</div>
+                  <div>
+                    <p className="font-semibold">InkForge Studio</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Professional drawing app</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setPage('projects')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Projects</button>
+                  <button onClick={() => setPage('draw')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">Draw</button>
+                  <button onClick={() => setPage('settings')} className="rounded-2xl px-3 py-2 bg-white/60 dark:bg-slate-900/60">⚙️</button>
+                </div>
+              </div>
+
+              <div className="min-h-0 flex-1">
+                {page === 'projects' ? <ProjectsPage /> : null}
+                {page === 'draw' ? <DrawPage /> : null}
+                {page === 'settings' ? <SettingsPage /> : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
