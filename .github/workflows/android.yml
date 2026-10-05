@@ -1,0 +1,45 @@
+name: Android build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Optional: add repository secrets LULEARN_KEYSTORE_BASE64 (base64 of the .jks file),
+      # LULEARN_STORE_PASSWORD, LULEARN_KEY_ALIAS and LULEARN_KEY_PASSWORD to get signed release builds.
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.LULEARN_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.LULEARN_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LULEARN_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LULEARN_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > lulearn-upload.jks
+            printf 'storeFile=lulearn-upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+          else
+            echo "No signing secrets - release builds will be unsigned."
+          fi
+
+      - name: Build APK and App Bundle
+        run: ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LuLearn-builds
+          path: |
+            app/build/outputs/apk/**/*.apk
+            app/build/outputs/bundle/**/*.aab
