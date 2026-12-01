@@ -44,6 +44,7 @@ import {
   lastSeen,
   otherParticipants,
   participantName,
+  kindLabel,
 } from "./format";
 import { MessageBubble } from "./message-bubble";
 import { formatChatitId } from "@/components/chatit-id-badge";
@@ -457,7 +458,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
                           text: replied
                             ? replied.deleted_at
                               ? "This message was deleted"
-                              : replied.body || (replied.kind === "image" ? "📷 Photo" : "📎 File")
+                              : replied.body || kindLabel(replied.kind)
                             : "Tap to view the original message",
                           mine: replied?.sender_email.toLowerCase() === myEmail,
                           color: colorFor(replied?.sender_email ?? "x"),

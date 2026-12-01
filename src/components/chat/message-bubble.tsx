@@ -16,6 +16,7 @@ import type { Attachment, Message } from "@/lib/types";
 import { bubbleTime, colorFor, fileSize } from "./format";
 import { getSignedUrl, useSignedUrl } from "./signed-url";
 import { Ticks, type TickState } from "./ticks";
+import { VoicePlayer } from "./voice";
 
 export type BubbleProps = {
   m: Message;
@@ -125,9 +126,12 @@ function MessageBubbleImpl(p: BubbleProps) {
 
   const deleted = Boolean(m.deleted_at);
   const images = (m.attachments ?? []).filter((a) => a.mime_type.startsWith("image/"));
-  const files = (m.attachments ?? []).filter((a) => !a.mime_type.startsWith("image/"));
+  const isAudio = (t: string) => t.startsWith("audio/");
+  const audios = (m.attachments ?? []).filter((a) => isAudio(a.mime_type));
+  const files = (m.attachments ?? []).filter((a) => !a.mime_type.startsWith("image/") && !isAudio(a.mime_type));
   const localImages = !m.attachments?.length ? (m.localFiles ?? []).filter((f) => f.type.startsWith("image/")) : [];
-  const localFiles = !m.attachments?.length ? (m.localFiles ?? []).filter((f) => !f.type.startsWith("image/")) : [];
+  const localAudios = !m.attachments?.length ? (m.localFiles ?? []).filter((f) => isAudio(f.type)) : [];
+  const localFiles = !m.attachments?.length ? (m.localFiles ?? []).filter((f) => !f.type.startsWith("image/") && !isAudio(f.type)) : [];
   const imageCount = images.length + localImages.length;
   const emojiOnly = !deleted && !imageCount && !files.length && EMOJI_ONLY.test(m.body.trim());
   const onlyMedia = !deleted && imageCount > 0 && !m.body && !files.length && !localFiles.length && !p.quoted;
@@ -255,6 +259,12 @@ function MessageBubbleImpl(p: BubbleProps) {
                 ))}
               </div>
             ) : null}
+            {audios.map((a) => (
+              <VoicePlayer key={a.id} path={a.storage_path} mine={mine} />
+            ))}
+            {localAudios.map((f) => (
+              <VoicePlayer key={f.url} url={f.url} mine={mine} />
+            ))}
             {files.length || localFiles.length ? (
               <div className="mb-1 space-y-1">
                 {files.map((a) => (

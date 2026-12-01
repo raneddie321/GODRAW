@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_SETTINGS, type Attachment, type ConversationSummary, type Message, type Profile } from "@/lib/types";
 import { api, ApiError } from "./api";
 import { useChat, type GmailStatus } from "./store";
-import { conversationTitle } from "./format";
+import { conversationTitle, kindLabel } from "./format";
 import { playIncomingSound } from "./sound";
 
 const SYNC_INTERVAL_MS = 20_000;
@@ -99,7 +99,7 @@ export function useChatData(activeId: string | null) {
       if (settings.desktopNotifications && "Notification" in window && Notification.permission === "granted" && document.hidden) {
         const title = conv ? conversationTitle(conv, state.me) : m.sender_name || m.sender_email;
         const n = new Notification(title, {
-          body: m.body || (m.kind === "image" ? "📷 Photo" : "📎 File"),
+          body: m.body || kindLabel(m.kind),
           tag: m.conversation_id,
           icon: "/icon.svg",
         });

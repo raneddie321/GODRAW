@@ -70,3 +70,9 @@ export function initials(name: string) {
   const parts = name.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
 }
+
+export function kindLabel(kind: string) {
+  if (kind === "image") return "📷 Photo";
+  if (kind === "audio") return "🎤 Voice message";
+  return "📎 File";
+}

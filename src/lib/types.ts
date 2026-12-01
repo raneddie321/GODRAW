@@ -82,7 +82,7 @@ export type Message = {
   sender_email: string;
   sender_name: string | null;
   body: string;
-  kind: "text" | "image" | "file" | "system";
+  kind: "text" | "image" | "file" | "audio" | "system";
   source: "app" | "email";
   status: "sending" | "sent" | "failed";
   error: string | null;

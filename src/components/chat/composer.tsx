@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { FileText, Paperclip, SendHorizontal, X } from "lucide-react";
+import { FileText, Mic, Paperclip, SendHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { MAX_ATTACHMENT_BYTES, MAX_FILES_PER_MESSAGE, MAX_MESSAGE_LENGTH } from 
 import { EmojiPicker } from "./emoji-picker";
 import { api, ApiError } from "./api";
 import { useChat } from "./store";
-import { colorFor, fileSize } from "./format";
+import { colorFor, fileSize, kindLabel } from "./format";
+import { MAX_VOICE_SECONDS, formatClock, useVoiceRecorder, voiceSupported } from "./voice";
 import { runSync } from "./use-chat-data";
 
 export type ComposerHandle = { addFiles: (files: File[]) => void; focus: () => void };
@@ -63,18 +64,20 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
       textRef.current?.focus();
     }, [conversationId, replyTo]);
 
-    const send = async () => {
-      const body = text.trim();
-      if ((!body && !files.length) || !me) return;
+    const send = async (voice?: File) => {
+      const body = voice ? "" : text.trim();
+      const pending: Pending[] = voice ? [{ file: voice, url: URL.createObjectURL(voice) }] : files;
+      if ((!body && !pending.length) || !me) return;
       if (body.length > MAX_MESSAGE_LENGTH) {
         toast.error("Message is too long");
         return;
       }
       const messageId = crypto.randomUUID();
-      const pending = files;
       const reply = replyTo;
-      setText("");
-      setFiles([]);
+      if (!voice) {
+        setText("");
+        setFiles([]);
+      }
       setReplyTo(conversationId, null);
 
       const store = useChat.getState();
@@ -85,7 +88,13 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
         sender_email: me.email,
         sender_name: me.full_name,
         body,
-        kind: pending.length ? (pending.every((p) => p.file.type.startsWith("image/")) ? "image" : "file") : "text",
+        kind: !pending.length
+          ? "text"
+          : pending.every((p) => p.file.type.startsWith("image/"))
+            ? "image"
+            : pending.length === 1 && pending[0].file.type.startsWith("audio/")
+              ? "audio"
+              : "file",
         source: "app",
         status: "sending",
         error: null,
@@ -137,6 +146,28 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
     };
 
     const canSend = Boolean(text.trim() || files.length) && !disabled;
+    const recorder = useVoiceRecorder(() => void finishRecording());
+    const [canRecord, setCanRecord] = useState(false);
+    useEffect(() => {
+      const t = setTimeout(() => setCanRecord(voiceSupported()), 0);
+      return () => clearTimeout(t);
+    }, []);
+
+    const startRecording = async () => {
+      try {
+        await recorder.start();
+      } catch (e) {
+        const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
+        toast.error(denied ? "Allow microphone access in your browser to record voice messages" : "Couldn't start recording. Check that a microphone is connected.");
+      }
+    };
+
+    async function finishRecording() {
+      const file = await recorder.stop();
+      if (!file) return toast("Hold on a little longer to record a voice message");
+      if (file.size > MAX_ATTACHMENT_BYTES) return toast.error("That recording is too large to send");
+      void send(file);
+    }
 
     return (
       <div className="shrink-0 border-t bg-panel-header">
@@ -149,7 +180,7 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
                   {replyTo.sender_email === me?.email ? "You" : replyTo.sender_name || "ChatIT user"}
                 </div>
                 <div className="truncate text-muted-foreground">
-                  {replyTo.body || (replyTo.kind === "image" ? "📷 Photo" : "📎 File")}
+                  {replyTo.body || kindLabel(replyTo.kind)}
                 </div>
               </div>
             </div>
@@ -188,6 +219,32 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
           </div>
         ) : null}
 
+        {recorder.recording ? (
+          <div className="flex items-center gap-2 px-2 py-2 sm:px-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11 rounded-2xl text-muted-foreground hover:text-destructive"
+              onClick={recorder.cancel}
+              aria-label="Discard recording"
+            >
+              <Trash2 className="size-5" />
+            </Button>
+            <div className="flex h-11 flex-1 items-center gap-3 rounded-2xl border bg-background px-4" role="status" aria-live="polite">
+              <span className="relative flex size-2.5">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-destructive/60" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-destructive" />
+              </span>
+              <span className="font-mono text-sm tabular-nums">{formatClock(recorder.seconds)}</span>
+              <span className="truncate text-sm text-muted-foreground">
+                Recording… {recorder.seconds > MAX_VOICE_SECONDS - 30 ? `${Math.ceil(MAX_VOICE_SECONDS - recorder.seconds)}s left` : ""}
+              </span>
+            </div>
+            <Button size="icon" className="size-11 rounded-2xl" onClick={() => void finishRecording()} aria-label="Send voice message">
+              <SendHorizontal className="size-5" />
+            </Button>
+          </div>
+        ) : (
         <div className="flex items-end gap-1 px-2 py-2 sm:px-4">
           <EmojiPicker
             onPick={(e) => {
@@ -241,16 +298,29 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
             }}
             className="thin-scrollbar max-h-36 min-h-11 flex-1 resize-none rounded-2xl border bg-background px-4 py-3 text-[15px] leading-5 outline-none transition-shadow placeholder:text-muted-foreground focus:border-primary/40 focus:ring-4 focus:ring-primary/10 disabled:opacity-60"
           />
-          <Button
-            size="icon"
-            className="size-11 rounded-2xl"
-            disabled={!canSend}
-            onClick={() => void send()}
-            aria-label="Send"
-          >
-            <SendHorizontal className="size-5" />
-          </Button>
+          {!canSend && canRecord && !disabled ? (
+            <Button
+              size="icon"
+              variant="secondary"
+              className="size-11 rounded-2xl"
+              onClick={() => void startRecording()}
+              aria-label="Record voice message"
+            >
+              <Mic className="size-5" />
+            </Button>
+          ) : (
+            <Button
+              size="icon"
+              className="size-11 rounded-2xl"
+              disabled={!canSend}
+              onClick={() => void send()}
+              aria-label="Send"
+            >
+              <SendHorizontal className="size-5" />
+            </Button>
+          )}
         </div>
+        )}
       </div>
     );
   },

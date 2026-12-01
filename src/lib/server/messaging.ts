@@ -21,9 +21,11 @@ export function safeFileName(name: string) {
   return cleaned || "file";
 }
 
-export function messageKind(mimeTypes: string[]): "text" | "image" | "file" {
+export function messageKind(mimeTypes: string[]): "text" | "image" | "file" | "audio" {
   if (!mimeTypes.length) return "text";
-  return mimeTypes.every((t) => t.startsWith("image/")) ? "image" : "file";
+  if (mimeTypes.every((t) => t.startsWith("image/"))) return "image";
+  if (mimeTypes.length === 1 && mimeTypes[0].startsWith("audio/")) return "audio";
+  return "file";
 }
 
 export function rfcMessageIdFor(messageId: string) {
@@ -162,7 +164,7 @@ export async function deliverMessage(user: SessionUser, messageId: string) {
       from: { name: me?.full_name || user.email, address: user.email },
       to: recipients,
       subject: conversation.email_subject,
-      body: message.body,
+      body: message.body || (message.kind === "audio" ? "🎤 Voice message (attached)" : ""),
       conversationId: message.conversation_id,
       messageId,
       messageIdHeader: rfcId,
