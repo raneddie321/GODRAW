@@ -9,7 +9,7 @@ export const metadata = { title: "Set up ChatIT" };
 
 const ERRORS: Record<string, string> = {
   gmail_permission:
-    "ChatIT needs permission to send and read Gmail to deliver your messages. Connect again and keep every checkbox ticked on Google's screen.",
+    "ChatIT needs permission to send email from your Gmail to deliver messages. Connect again and keep the checkbox ticked on Google's screen.",
   gmail_taken: "That Gmail address is already connected to another ChatIT account.",
   google_cancelled: "Google connection was cancelled.",
   google_expired: "The Google connection took too long. Please try again.",

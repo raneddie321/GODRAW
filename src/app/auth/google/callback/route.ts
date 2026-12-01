@@ -4,7 +4,7 @@ import { decodeJwt } from "jose";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { saveGoogleTokens } from "@/lib/server/google";
-import { GMAIL_SCOPE } from "@/lib/constants";
+import { GMAIL_SEND_CAPABLE_SCOPES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
   if (!tokenRes.ok || !tokens.access_token || !tokens.id_token) {
     return back(origin, "/setup", "google_failed", tokens.error_description || tokens.error);
   }
-  if (!(tokens.scope ?? "").split(" ").includes(GMAIL_SCOPE)) return back(origin, "/setup", "gmail_permission");
+  if (!(tokens.scope ?? "").split(" ").some((s) => GMAIL_SEND_CAPABLE_SCOPES.includes(s))) return back(origin, "/setup", "gmail_permission");
 
   // The ID token comes straight from Google's token endpoint over TLS, so its claims can be read directly.
   const claims = decodeJwt(tokens.id_token) as { email?: string; email_verified?: boolean };

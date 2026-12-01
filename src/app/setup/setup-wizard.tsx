@@ -167,7 +167,7 @@ export function SetupWizard({ profile, error }: { profile: Profile; error: strin
           ) : null}
           <MailProviders connected={profile.gmail_connected} next="/chat" />
           <p className="text-center text-xs text-muted-foreground">
-            ChatIT only reads chat emails and never deletes mail. You can disconnect anytime.
+            ChatIT can only send mail from this account. It can&apos;t read or delete your email.
           </p>
           <Button variant="ghost" onClick={() => setStep(1)}>
             <ArrowLeft /> Back

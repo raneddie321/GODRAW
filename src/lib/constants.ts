@@ -1,5 +1,7 @@
-/** Gmail scope that allows reading, labelling and sending mail (no permanent deletion). */
-export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
+/** Gmail scope ChatIT requests: send mail only (Google "sensitive" scope, no mailbox access). */
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+/** Older connections granted gmail.modify, which also allows sending. */
+export const GMAIL_SEND_CAPABLE_SCOPES = [GMAIL_SCOPE, "https://www.googleapis.com/auth/gmail.modify"];
 export const GOOGLE_SCOPES = ["openid", "email", "profile", GMAIL_SCOPE].join(" ");
 
 export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024; // per message (Gmail limit is 25 MB incl. encoding)

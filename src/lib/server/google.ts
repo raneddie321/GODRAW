@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { decrypt, encrypt } from "@/lib/server/crypto";
 import { HttpError } from "@/lib/server/http";
 import { serverEnv } from "@/lib/env";
-import { GMAIL_SCOPE } from "@/lib/constants";
+import { GMAIL_SEND_CAPABLE_SCOPES } from "@/lib/constants";
 
 type TokenRow = {
   user_id: string;
@@ -92,7 +92,7 @@ export async function getGmailAccessToken(userId: string): Promise<string> {
   if (!row || (!access && !refresh)) {
     throw new HttpError(409, "Gmail is not connected. Please sign in again.", "gmail_not_connected");
   }
-  if (row.scope && !row.scope.includes(GMAIL_SCOPE)) {
+  if (row.scope && !GMAIL_SEND_CAPABLE_SCOPES.some((s) => row.scope!.includes(s))) {
     throw new HttpError(409, "Gmail permission was not granted. Please sign in again.", "gmail_scope_missing");
   }
 

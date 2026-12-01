@@ -2,10 +2,10 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getGmailAccessToken } from "@/lib/server/google";
-import { ensureLabel, getMessage, headerValue, modifyMessage, sendRawMessage } from "@/lib/server/gmail";
+import { sendRawMessage } from "@/lib/server/gmail";
 import { buildMime, type OutgoingAttachment } from "@/lib/server/mime";
 import { HttpError } from "@/lib/server/http";
-import { GMAIL_LABEL_NAME, MAX_ATTACHMENT_BYTES, MAX_FILES_PER_MESSAGE, MAX_MESSAGE_LENGTH } from "@/lib/constants";
+import { MAX_ATTACHMENT_BYTES, MAX_FILES_PER_MESSAGE, MAX_MESSAGE_LENGTH } from "@/lib/constants";
 import { siteUrl } from "@/lib/env";
 import type { SessionUser } from "@/lib/server/auth";
 
@@ -30,16 +30,6 @@ export function messageKind(mimeTypes: string[]): "text" | "image" | "file" | "a
 
 export function rfcMessageIdFor(messageId: string) {
   return `<${messageId}@godraw.mail>`;
-}
-
-/** Returns the label id of the user's "ChatIT" Gmail label, creating it once. */
-export async function getAppLabelId(userId: string, token: string) {
-  const admin = createAdminClient();
-  const { data } = await admin.from("google_tokens").select("gmail_label_id").eq("user_id", userId).maybeSingle();
-  if (data?.gmail_label_id) return data.gmail_label_id as string;
-  const id = await ensureLabel(token, GMAIL_LABEL_NAME);
-  await admin.from("google_tokens").update({ gmail_label_id: id }).eq("user_id", userId);
-  return id;
 }
 
 /** Creates the message row (idempotent on id) and then delivers it through the sender's Gmail. */
@@ -176,14 +166,7 @@ export async function deliverMessage(user: SessionUser, messageId: string) {
 
     const sent = await sendRawMessage(token, raw, mine?.gmail_thread_id);
 
-    // Gmail normally keeps our Message-ID, but read it back to be sure replies thread correctly.
-    let finalRfc = rfcId;
-    try {
-      const meta = await getMessage(token, sent.id, "metadata", ["Message-ID"]);
-      finalRfc = headerValue(meta.payload?.headers, "Message-ID") ?? rfcId;
-    } catch {
-      /* keep ours */
-    }
+    const finalRfc = rfcId;
 
     const { data: updated } = await admin
       .from("messages")
@@ -197,14 +180,6 @@ export async function deliverMessage(user: SessionUser, messageId: string) {
       .update({ gmail_thread_id: sent.threadId })
       .eq("conversation_id", message.conversation_id)
       .eq("user_id", user.id);
-
-    // Best effort: tag the sent mail with the ChatIT label.
-    try {
-      const labelId = await getAppLabelId(user.id, token);
-      await modifyMessage(token, sent.id, [labelId], []);
-    } catch {
-      /* non-fatal */
-    }
 
     return { ok: true as const, message: updated ?? message };
   } catch (e) {

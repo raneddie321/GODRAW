@@ -344,31 +344,10 @@ function SettingsPanel() {
       <Section title="Connected email">
         <div className="space-y-3 px-6 pt-1 pb-3">
           <MailProviders connected={Boolean(gmail?.connected)} connectedEmail={me.email} next="/chat" compact />
-          {gmail?.connected ? (
-            <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-              <span>{gmail.lastSyncedAt ? `Last synced ${chatListTime(gmail.lastSyncedAt)}` : "Not synced yet"}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={syncing}
-                onClick={async () => {
-                  setSyncing(true);
-                  await runSync(true);
-                  setSyncing(false);
-                }}
-              >
-                <RefreshCw className={cn(syncing && "animate-spin")} /> Sync now
-              </Button>
-            </div>
-          ) : null}
+          <p className="text-sm text-muted-foreground">
+            ChatIT only sends mail from this account, so everyone keeps a copy of their chats. It can&apos;t read your inbox.
+          </p>
         </div>
-        <SettingRow
-          icon={<Mail />}
-          title="Keep chat emails out of my inbox"
-          description='Chat emails skip your Inbox and are filed under the "ChatIT" label'
-        >
-          <Switch checked={settings.archiveChatEmails} onCheckedChange={(v) => void update({ archiveChatEmails: v })} />
-        </SettingRow>
       </Section>
 
       <Section title="Notifications">

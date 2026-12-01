@@ -19,14 +19,13 @@ export default function PrivacyPage() {
       <ul>
         <li>Your Gmail address, to deliver your messages from your mailbox.</li>
         <li>
-          Gmail access (scope <code>gmail.modify</code>) to send chat messages as emails from your address, to read new
-          emails that belong to your chats (replies to chat emails and mail exchanged with your 1:1 chat contacts), and
-          to label chat emails with a “ChatIT” label and optionally move them out of your inbox.
+          Permission to send email on your behalf (scope <code>gmail.send</code>). Each chat message is also sent as an
+          email from your Gmail address to the other people in the chat, so everyone keeps a copy in their mailbox.
         </li>
       </ul>
       <p>
-        ChatIT ignores emails that are not part of a chat. We never delete your email, never read it for advertising,
-        and never sell or share your data.
+        ChatIT cannot read, search, change or delete the email in your mailbox. We never use your data for advertising,
+        and never sell or share it.
       </p>
       <h2>Data we store</h2>
       <ul>
