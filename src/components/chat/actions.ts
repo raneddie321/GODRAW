@@ -57,10 +57,10 @@ export function markRead(id: string) {
   }, 400);
 }
 
-export async function startConversation(emails: string[], opts?: { title?: string; group?: boolean }) {
+export async function startConversation(chatitIds: string[], opts?: { title?: string; group?: boolean }) {
   const res = await api<{ id: string }>("/api/conversations", {
     method: "POST",
-    json: { emails, title: opts?.title, group: opts?.group },
+    json: { chatitIds, title: opts?.title, group: opts?.group },
   });
   await refreshConversations();
   return res.id;
