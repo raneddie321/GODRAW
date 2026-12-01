@@ -45,9 +45,24 @@ export async function POST(request: NextRequest) {
       const directKey = [user.email, other].sort().join("|");
       const { data: existing } = await admin.from("conversations").select("id").eq("direct_key", directKey).maybeSingle();
       if (existing) {
+        // Repair the chat if a participant row went missing (e.g. after an account was removed).
+        await admin.from("conversation_participants").upsert(
+          [
+            { conversation_id: existing.id, email: user.email, user_id: user.id, display_name: me?.full_name, role: "admin" },
+            {
+              conversation_id: existing.id,
+              email: other,
+              user_id: byEmail.get(other)?.id ?? null,
+              display_name: nameOf(other),
+              role: "member",
+              hidden: true,
+            },
+          ],
+          { onConflict: "conversation_id,email", ignoreDuplicates: true },
+        );
         await admin
           .from("conversation_participants")
-          .update({ hidden: false, archived: false })
+          .update({ hidden: false, archived: false, user_id: user.id })
           .eq("conversation_id", existing.id)
           .eq("email", user.email);
         return json({ id: existing.id, created: false });
