@@ -26,7 +26,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { signInWithGoogle, signOut } from "@/lib/auth-client";
+import { connectGoogle, signOut } from "@/lib/auth-client";
+import { useClerk } from "@clerk/react";
 import type { ConversationSummary } from "@/lib/types";
 import { useChat, setFocusMessage } from "./store";
 import { ConversationItem } from "./conversation-item";
@@ -54,6 +55,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
   const loaded = useChat((s) => s.conversationsLoaded);
   const setPanel = useChat((s) => s.setPanel);
   const router = useRouter();
+  const clerk = useClerk();
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -77,7 +79,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
       if (filter === "unread" && Number(c.unread_count) === 0) return false;
       if (filter === "groups" && !c.is_group) return false;
       if (!q) return true;
-      const hay = [conversationTitle(c, me), ...c.participants.map((p) => `${p.full_name ?? ""} ${p.email}`)]
+      const hay = [conversationTitle(c, me), ...c.participants.map((p) => `${p.full_name ?? ""} ${p.chatit_id ?? ""}`)]
         .join(" ")
         .toLowerCase();
       return hay.includes(q);
@@ -98,7 +100,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
           aria-label="Open profile"
         >
           {me ? (
-            <UserAvatar name={me.full_name || me.email} seed={me.email} src={me.avatar_url} className="size-10" />
+            <UserAvatar name={me.full_name || "You"} seed={me.chatit_id} src={me.avatar_url} className="size-10" />
           ) : (
             <Skeleton className="size-10 rounded-full" />
           )}
@@ -130,7 +132,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
                 <Settings /> Settings
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void signOut()}>
+              <DropdownMenuItem onSelect={() => void signOut(clerk)}>
                 <LogOut /> Log out
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -144,7 +146,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
           <div className="flex-1">
             <p className="font-medium">Gmail is disconnected</p>
             <p className="opacity-80">Messages can&apos;t be sent or received until you reconnect.</p>
-            <Button size="sm" className="mt-2" onClick={() => void signInWithGoogle()}>
+            <Button size="sm" className="mt-2" onClick={() => connectGoogle("/chat")}>
               Reconnect Gmail
             </Button>
           </div>
@@ -166,7 +168,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search or start a new chat"
+            placeholder="Search chats and messages"
             className="h-9 w-full rounded-lg bg-secondary pr-9 pl-10 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40"
           />
           {query ? (
@@ -232,7 +234,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
             ) : (
               <>
                 <MessageSquarePlus className="size-10 opacity-60" />
-                <p>No chats yet. Start a conversation with anyone who has an email address.</p>
+                <p>No chats yet. Start one with the ChatIT ID of a friend.</p>
                 <Button onClick={() => setPanel("new-chat")}>Start a chat</Button>
               </>
             )}
@@ -271,7 +273,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
                     <span className="shrink-0 text-xs text-muted-foreground">{chatListTime(h.created_at)}</span>
                   </span>
                   <span className="line-clamp-2 text-sm text-muted-foreground">
-                    {c.is_group || mine ? `${mine ? "You" : p ? participantName(p) : h.sender_email}: ` : ""}
+                    {c.is_group || mine ? `${mine ? "You" : p ? participantName(p) : h.sender_name || "ChatIT user"}: ` : ""}
                     <Highlight text={h.body} q={q} />
                   </span>
                 </button>

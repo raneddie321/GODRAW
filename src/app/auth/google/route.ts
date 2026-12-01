@@ -5,11 +5,11 @@ import { GOOGLE_SCOPES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-/** Starts Google OAuth directly (Google shows this site's domain, not Supabase's). */
+/** Connects the signed-in ChatIT account to a Gmail mailbox (Google OAuth, offline access). */
 export async function GET(request: NextRequest) {
   const { origin, searchParams } = request.nextUrl;
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  if (!clientId) return NextResponse.redirect(new URL("/login?error=token_store&detail=GOOGLE_CLIENT_ID%20missing", origin));
+  if (!clientId) return NextResponse.redirect(new URL("/setup?error=google_config", origin));
 
   const next = searchParams.get("next");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/chat";
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     response_type: "code",
     scope: GOOGLE_SCOPES,
     access_type: "offline",
-    prompt: "consent",
+    prompt: "consent select_account",
     include_granted_scopes: "true",
     state,
     nonce: createHash("sha256").update(nonce).digest("hex"),
@@ -32,7 +32,6 @@ export async function GET(request: NextRequest) {
   const res = NextResponse.redirect(url);
   const opts = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/auth/google", maxAge: 600 };
   res.cookies.set("g_state", state, opts);
-  res.cookies.set("g_nonce", nonce, opts);
   res.cookies.set("g_next", safeNext, opts);
   return res;
 }

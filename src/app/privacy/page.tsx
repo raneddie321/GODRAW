@@ -9,9 +9,15 @@ export default function PrivacyPage() {
         ChatIT is a messaging app that delivers your messages through your own Gmail account. This policy explains what
         data we access, why, and how you stay in control.
       </p>
+      <h2>Your account</h2>
+      <p>
+        You sign in to ChatIT with your RanEddie ID, which is provided through Clerk under the RanEddie Privacy Policy.
+        ChatIT stores the identifier of your RanEddie ID, your ChatIT ID, and the display name, photo and status you set.
+        Other people only see your ChatIT ID, name, photo and status — never your email address.
+      </p>
       <h2>Data we access from Google</h2>
       <ul>
-        <li>Your basic profile (name, email address, profile photo) to create your account.</li>
+        <li>Your Gmail address, to deliver your messages from your mailbox.</li>
         <li>
           Gmail access (scope <code>gmail.modify</code>) to send chat messages as emails from your address, to read new
           emails that belong to your chats (replies to chat emails and mail exchanged with your 1:1 chat contacts), and

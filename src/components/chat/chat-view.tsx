@@ -46,6 +46,7 @@ import {
   participantName,
 } from "./format";
 import { MessageBubble } from "./message-bubble";
+import { formatChatitId } from "@/components/chatit-id-badge";
 import { Composer, type ComposerHandle } from "./composer";
 import { deleteMessageForEveryone, markRead, updateConversation } from "./actions";
 import { api, ApiError } from "./api";
@@ -314,11 +315,11 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
   } else if (c.is_group) {
     subtitle = ["You", ...others.map((p) => participantName(p))].join(", ");
   } else if (direct && !direct.user_id) {
-    subtitle = `${direct.email} · not on ChatIT, chatting by email`;
+    subtitle = "Deleted account";
   } else if (direct?.user_id && online[direct.user_id]) {
     subtitle = "online";
   } else {
-    subtitle = (direct && lastSeen(direct.last_seen_at)) || direct?.email || "";
+    subtitle = (direct && lastSeen(direct.last_seen_at)) || (direct?.chatit_id ? `ChatIT ID ${formatChatitId(direct.chatit_id)}` : "");
   }
 
   const gmailDown = gmail !== null && !gmail.connected;
@@ -340,7 +341,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
         <button type="button" onClick={() => setInfoOpen(true)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
           <UserAvatar
             name={title}
-            seed={c.is_group ? c.id : direct?.email ?? c.id}
+            seed={c.is_group ? c.id : direct?.chatit_id ?? c.id}
             src={conversationAvatar(c, me)}
             group={c.is_group}
             className="size-10"
@@ -386,7 +387,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
           <div className="flex max-w-md items-start gap-2 rounded-lg bg-[oklch(0.95_0.05_90)] px-3 py-2 text-center text-xs text-[oklch(0.4_0.05_80)] shadow-sm dark:bg-[oklch(0.3_0.03_80)] dark:text-[oklch(0.88_0.05_85)]">
             <Lock className="mt-0.5 size-3 shrink-0" />
             <span>
-              Messages are delivered through Gmail. {direct && !direct.user_id ? `${direct.email} receives them as emails and can reply from their inbox.` : "Each message is also an email in your Gmail."}
+              Messages are private to the people in this chat and delivered through your connected mailbox.
             </span>
           </div>
         </div>
@@ -447,12 +448,12 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
                   mine={mine}
                   first={!sameSender}
                   showSender={c.is_group && !sameSender}
-                  senderLabel={sender ? participantName(sender) : m.sender_name || m.sender_email}
+                  senderLabel={sender ? participantName(sender) : m.sender_name || "ChatIT user"}
                   tick={mine ? tickFor(m) : null}
                   quoted={
                     m.reply_to_id
                       ? {
-                          name: replied ? replied.sender_name || replied.sender_email.split("@")[0] : "Message",
+                          name: replied ? replied.sender_name || "ChatIT user" : "Message",
                           text: replied
                             ? replied.deleted_at
                               ? "This message was deleted"

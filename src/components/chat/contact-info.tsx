@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, BellOff, Check, Eraser, FileText, Mail, Pencil, Trash2, X } from "lucide-react";
+import { Archive, BellOff, Check, Eraser, FileText, Pencil, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { createClient } from "@/lib/supabase/client";
 import type { Attachment, ConversationSummary } from "@/lib/types";
 import { useChat } from "./store";
+import { ChatitIdBadge, formatChatitId } from "@/components/chatit-id-badge";
 import { UserAvatar } from "./user-avatar";
 import { conversationAvatar, conversationTitle, fileSize, lastSeen, otherParticipants, participantName } from "./format";
 import { updateConversation } from "./actions";
@@ -72,7 +73,7 @@ export function ContactInfo({ c }: { c: ConversationSummary }) {
         <section className="flex flex-col items-center bg-panel px-6 py-7 text-center">
           <UserAvatar
             name={name}
-            seed={c.is_group ? c.id : direct?.email ?? c.id}
+            seed={c.is_group ? c.id : direct?.chatit_id ?? c.id}
             src={conversationAvatar(c, me)}
             group={c.is_group}
             className="size-40 text-4xl"
@@ -109,12 +110,13 @@ export function ContactInfo({ c }: { c: ConversationSummary }) {
             </h3>
           )}
           <p className="mt-1 text-muted-foreground">
-            {c.is_group ? `Group · ${c.participants.length} members` : direct?.email}
+            {c.is_group ? `Group · ${c.participants.length} members` : null}
           </p>
+          {direct?.chatit_id ? <ChatitIdBadge id={direct.chatit_id} className="mt-3" /> : null}
           {direct ? (
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               {!direct.user_id
-                ? "Not on ChatIT — chatting by email"
+                ? "This account was deleted"
                 : online[direct.user_id]
                   ? "online"
                   : lastSeen(direct.last_seen_at)}
@@ -171,7 +173,7 @@ export function ContactInfo({ c }: { c: ConversationSummary }) {
                 <div key={p.email} className="flex items-center gap-3 px-6 py-2">
                   <UserAvatar
                     name={participantName(p)}
-                    seed={p.email}
+                    seed={p.chatit_id ?? p.email}
                     src={p.avatar_url}
                     online={Boolean(p.user_id && online[p.user_id])}
                     className="size-10"
@@ -179,8 +181,8 @@ export function ContactInfo({ c }: { c: ConversationSummary }) {
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{isMe ? "You" : participantName(p)}</div>
                     <div className="flex items-center gap-1 truncate text-sm text-muted-foreground">
-                      {!p.user_id ? <Mail className="size-3" /> : null}
-                      {p.user_id ? p.about || p.email : `${p.email} · by email`}
+                      
+                      {p.user_id ? p.about || (p.chatit_id ? formatChatitId(p.chatit_id) : "") : "Deleted account"}
                     </div>
                   </div>
                   {p.role === "admin" ? (

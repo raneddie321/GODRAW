@@ -30,7 +30,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { signInWithGoogle, signOut } from "@/lib/auth-client";
+import { signOut } from "@/lib/auth-client";
+import { useClerk } from "@clerk/react";
+import { ChatitIdBadge, formatChatitId } from "@/components/chatit-id-badge";
+import { MailProviders } from "@/components/mail-providers";
+import { RanEddieMark } from "@/components/raneddie-mark";
+import { RANEDDIE_ID_URL } from "@/lib/env";
 import { DEFAULT_SETTINGS, type Profile, type UserSearchResult, type UserSettings } from "@/lib/types";
 import { useChat, type Panel } from "./store";
 import { UserAvatar } from "./user-avatar";
@@ -188,15 +193,15 @@ function ProfilePanel() {
 
   return (
     <div className="space-y-3 bg-background pb-6">
-      <div className="flex justify-center bg-panel py-7">
+      <div className="flex flex-col items-center gap-4 bg-panel py-8">
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="group relative size-48 cursor-pointer overflow-hidden rounded-full"
+          className="group relative size-44 cursor-pointer overflow-hidden rounded-full"
           aria-label="Change profile photo"
         >
-          <UserAvatar name={me.full_name || me.email} seed={me.email} src={me.avatar_url} className="size-48 text-5xl" />
-          <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 text-sm font-medium text-white uppercase opacity-0 transition-opacity group-hover:opacity-100">
+          <UserAvatar name={me.full_name || "You"} seed={me.chatit_id} src={me.avatar_url} className="size-44 text-5xl" />
+          <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 text-xs font-medium tracking-wide text-white uppercase opacity-0 transition-opacity group-hover:opacity-100">
             {uploading ? <Loader2 className="size-6 animate-spin" /> : <Camera className="size-6" />}
             Change photo
           </span>
@@ -212,6 +217,7 @@ function ProfilePanel() {
             e.target.value = "";
           }}
         />
+        <ChatitIdBadge id={me.chatit_id} />
       </div>
       <EditableField
         label="Your name"
@@ -220,9 +226,6 @@ function ProfilePanel() {
         placeholder="Add your name"
         onSave={async (v) => void (await patchMe({ full_name: v }))}
       />
-      <p className="px-7 text-sm text-muted-foreground">
-        This name is shown to your contacts and used as the sender name on your chat emails.
-      </p>
       <EditableField
         label="About"
         value={me.about ?? ""}
@@ -230,18 +233,12 @@ function ProfilePanel() {
         placeholder="Add a status"
         onSave={async (v) => void (await patchMe({ about: v }))}
       />
-      <div className="bg-panel px-7 py-4">
-        <div className="mb-2 text-sm text-primary">Gmail address</div>
-        <div className="flex items-center gap-2 text-[15px]">
-          <Mail className="size-4 text-muted-foreground" /> {me.email}
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">Your messages are delivered from this Gmail account.</p>
-      </div>
+      <p className="px-7 text-sm text-muted-foreground">
+        People find you by your ChatIT ID. Your email address is never shown to them.
+      </p>
     </div>
   );
 }
-
-/* ----------------------------- Settings ----------------------------- */
 
 function SettingRow({
   icon,
@@ -280,6 +277,7 @@ function SettingsPanel() {
   const gmail = useChat((s) => s.gmail);
   const setPanel = useChat((s) => s.setPanel);
   const { setTheme } = useTheme();
+  const clerk = useClerk();
   const [syncing, setSyncing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   if (!me) return null;
@@ -310,15 +308,68 @@ function SettingsPanel() {
       <button
         type="button"
         onClick={() => setPanel("profile")}
-        className="flex w-full cursor-pointer items-center gap-4 bg-panel px-6 py-4 text-left hover:bg-hover"
+        className="flex w-full cursor-pointer items-center gap-4 bg-panel px-6 py-5 text-left hover:bg-hover"
       >
-        <UserAvatar name={me.full_name || me.email} seed={me.email} src={me.avatar_url} className="size-16" />
+        <UserAvatar name={me.full_name || "You"} seed={me.chatit_id} src={me.avatar_url} className="size-16" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-lg">{me.full_name || me.email}</div>
+          <div className="truncate text-lg font-medium">{me.full_name || "You"}</div>
           <div className="truncate text-sm text-muted-foreground">{me.about}</div>
         </div>
         <ChevronRight className="size-5 text-muted-foreground" />
       </button>
+
+      <Section title="Your ChatIT ID">
+        <div className="flex flex-col gap-3 px-6 pt-1 pb-3">
+          <ChatitIdBadge id={me.chatit_id} className="self-start" />
+          <p className="text-sm text-muted-foreground">
+            Share your ID ({formatChatitId(me.chatit_id)}) so people can start a chat with you.
+          </p>
+        </div>
+      </Section>
+
+      <Section title="Account">
+        <SettingRow
+          icon={<RanEddieMark className="size-5 text-[8px]" />}
+          title="RanEddie ID"
+          description="Your sign-in for every RanEddie app"
+        >
+          <Button asChild variant="outline" size="sm">
+            <a href={`${RANEDDIE_ID_URL}/account`} target="_blank" rel="noreferrer">
+              Manage <ExternalLink />
+            </a>
+          </Button>
+        </SettingRow>
+      </Section>
+
+      <Section title="Connected email">
+        <div className="space-y-3 px-6 pt-1 pb-3">
+          <MailProviders connected={Boolean(gmail?.connected)} connectedEmail={me.email} next="/chat" compact />
+          {gmail?.connected ? (
+            <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+              <span>{gmail.lastSyncedAt ? `Last synced ${chatListTime(gmail.lastSyncedAt)}` : "Not synced yet"}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={syncing}
+                onClick={async () => {
+                  setSyncing(true);
+                  await runSync(true);
+                  setSyncing(false);
+                }}
+              >
+                <RefreshCw className={cn(syncing && "animate-spin")} /> Sync now
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        <SettingRow
+          icon={<Mail />}
+          title="Keep chat emails out of my inbox"
+          description='Chat emails skip your Inbox and are filed under the "ChatIT" label'
+        >
+          <Switch checked={settings.archiveChatEmails} onCheckedChange={(v) => void update({ archiveChatEmails: v })} />
+        </SettingRow>
+      </Section>
 
       <Section title="Notifications">
         <SettingRow icon={<Bell />} title="Sounds" description="Play a sound for incoming messages">
@@ -330,7 +381,7 @@ function SettingsPanel() {
       </Section>
 
       <Section title="Chats">
-        <SettingRow icon={<MessageSquare />} title="Enter is send" description="Press Enter to send, Shift+Enter for a new line">
+        <SettingRow icon={<MessageSquare />} title="Enter is send" description="Shift+Enter adds a new line">
           <Switch checked={settings.enterToSend} onCheckedChange={(v) => void update({ enterToSend: v })} />
         </SettingRow>
         <SettingRow icon={<Palette />} title="Theme">
@@ -356,55 +407,13 @@ function SettingsPanel() {
       </Section>
 
       <Section title="Privacy">
-        <SettingRow
-          icon={<Shield />}
-          title="Read receipts"
-          description="If turned off, you won't send or receive read receipts"
-        >
+        <SettingRow icon={<Shield />} title="Read receipts" description="If turned off, you won't send or receive read receipts">
           <Switch checked={settings.readReceipts} onCheckedChange={(v) => void update({ readReceipts: v })} />
         </SettingRow>
       </Section>
 
-      <Section title="Gmail">
-        <SettingRow
-          icon={<Mail />}
-          title={gmail?.connected ? "Connected" : "Not connected"}
-          description={
-            gmail?.connected
-              ? `${me.email}${gmail.lastSyncedAt ? ` · synced ${chatListTime(gmail.lastSyncedAt)}` : ""}`
-              : gmail?.error ?? "Reconnect to send and receive messages"
-          }
-        >
-          {gmail?.connected ? (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={syncing}
-              onClick={async () => {
-                setSyncing(true);
-                await runSync(true);
-                setSyncing(false);
-              }}
-            >
-              <RefreshCw className={cn(syncing && "animate-spin")} /> Sync
-            </Button>
-          ) : (
-            <Button size="sm" onClick={() => void signInWithGoogle()}>
-              Reconnect
-            </Button>
-          )}
-        </SettingRow>
-        <SettingRow
-          icon={<Mail />}
-          title="Keep chat emails out of my Inbox"
-          description='Chat emails skip your Inbox and are kept under the "ChatIT" label in Gmail'
-        >
-          <Switch checked={settings.archiveChatEmails} onCheckedChange={(v) => void update({ archiveChatEmails: v })} />
-        </SettingRow>
-      </Section>
-
-      <Section title="Account">
-        <button type="button" onClick={() => void signOut()} className="w-full cursor-pointer text-left hover:bg-hover">
+      <Section title="Danger zone">
+        <button type="button" onClick={() => void signOut(clerk)} className="w-full cursor-pointer text-left hover:bg-hover">
           <SettingRow icon={<LogOut />} title="Log out" />
         </button>
         <button
@@ -412,7 +421,11 @@ function SettingsPanel() {
           onClick={() => setConfirmDelete(true)}
           className="w-full cursor-pointer text-left text-destructive hover:bg-hover"
         >
-          <SettingRow icon={<Trash2 className="text-destructive" />} title="Delete my account" description="Revokes Gmail access and deletes your profile" />
+          <SettingRow
+            icon={<Trash2 className="text-destructive" />}
+            title="Delete my ChatIT account"
+            description="Disconnects your email and deletes your ChatIT profile"
+          />
         </button>
         <div className="flex gap-4 px-6 pt-3 pb-2 text-sm text-muted-foreground">
           <a href="/privacy" target="_blank" className="inline-flex items-center gap-1 hover:underline">
@@ -427,14 +440,14 @@ function SettingsPanel() {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="Delete your account?"
-        description="This revokes ChatIT's access to your Gmail and permanently deletes your profile. Messages you already sent stay with the people you sent them to (and in their Gmail). This cannot be undone."
+        title="Delete your ChatIT account?"
+        description="This disconnects your email, deletes your ChatIT profile and frees your ChatIT ID. Messages you already sent stay with the people you sent them to. Your RanEddie ID is not deleted. This cannot be undone."
         confirmLabel="Delete account"
         destructive
         onConfirm={async () => {
           try {
             await api("/api/me", { method: "DELETE" });
-            await signOut();
+            await signOut(clerk);
           } catch (e) {
             toast.error(e instanceof Error ? e.message : "Could not delete account");
           }
@@ -444,80 +457,108 @@ function SettingsPanel() {
   );
 }
 
-/* ----------------------------- People search ----------------------------- */
+/* ----------------------------- People (by ChatIT ID) ----------------------------- */
 
-function usePeopleSearch(query: string) {
-  const [results, setResults] = useState<UserSearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const q = query.trim();
+const ID_RE = /^[A-Z0-9]{7}$/;
+const cleanId = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7);
+
+function useIdLookup(raw: string) {
+  const id = cleanId(raw);
+  const [result, setResult] = useState<{ id: string; user: UserSearchResult | null } | null>(null);
   useEffect(() => {
-    if (q.length < 3) return;
+    if (!ID_RE.test(id)) return;
     let alive = true;
     const t = setTimeout(async () => {
-      setLoading(true);
       try {
-        const res = await api<{ users: UserSearchResult[] }>(`/api/users/search?q=${encodeURIComponent(q)}`);
-        if (alive) setResults(res.users);
+        const res = await api<{ users: UserSearchResult[] }>(`/api/users/search?q=${id}`);
+        if (alive) setResult({ id, user: res.users[0] ?? null });
       } catch {
-        if (alive) setResults([]);
-      } finally {
-        if (alive) setLoading(false);
+        if (alive) setResult({ id, user: null });
       }
-    }, 250);
+    }, 200);
     return () => {
       alive = false;
       clearTimeout(t);
     };
-  }, [q]);
-  return { results: q.length >= 3 ? results : [], loading: q.length >= 3 && loading };
+  }, [id]);
+  const current = result && result.id === id ? result : null;
+  return { id, valid: ID_RE.test(id), loading: ID_RE.test(id) && !current, user: current?.user ?? null, notFound: Boolean(current && !current.user) };
+}
+
+function IdInput({ value, onChange, onEnter }: { value: string; onChange: (v: string) => void; onEnter?: () => void }) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">ID</span>
+      <Input
+        autoFocus
+        value={formatChatitId(cleanId(value))}
+        onChange={(e) => onChange(cleanId(e.target.value))}
+        onKeyDown={(e) => e.key === "Enter" && onEnter?.()}
+        placeholder="ABC-DEFG"
+        inputMode="text"
+        autoCapitalize="characters"
+        autoComplete="off"
+        spellCheck={false}
+        className="h-11 bg-secondary pl-10 font-mono text-base tracking-[0.2em] uppercase"
+      />
+    </div>
+  );
 }
 
 function PersonRow({
   name,
-  email,
+  seed,
   avatar,
   subtitle,
   onClick,
   right,
 }: {
   name: string;
-  email: string;
+  seed: string;
   avatar?: string | null;
-  subtitle?: string | null;
+  subtitle?: ReactNode;
   onClick: () => void;
   right?: ReactNode;
 }) {
   return (
     <button type="button" onClick={onClick} className="flex w-full cursor-pointer items-center gap-4 px-5 py-2.5 text-left hover:bg-hover">
-      <UserAvatar name={name} seed={email} src={avatar} className="size-11" />
+      <UserAvatar name={name} seed={seed} src={avatar} className="size-11" />
       <div className="min-w-0 flex-1 border-b border-border/60 pb-2.5">
         <div className="truncate text-[15px]">{name}</div>
-        <div className="truncate text-sm text-muted-foreground">{subtitle ?? email}</div>
+        <div className="truncate text-sm text-muted-foreground">{subtitle}</div>
       </div>
       {right}
     </button>
   );
 }
 
+function useRecentContacts() {
+  const conversations = useChat((s) => s.conversations);
+  const me = useChat((s) => s.me);
+  const seen = new Map<string, { chatit_id: string; full_name: string | null; avatar_url: string | null; about: string | null }>();
+  for (const c of conversations) {
+    for (const p of c.participants) {
+      if (!p.chatit_id || p.user_id === me?.id || seen.has(p.chatit_id)) continue;
+      seen.set(p.chatit_id, { chatit_id: p.chatit_id, full_name: p.full_name, avatar_url: p.avatar_url, about: p.about });
+    }
+  }
+  return [...seen.values()].slice(0, 40);
+}
+
 function NewChatPanel() {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
-  const { results, loading } = usePeopleSearch(query);
+  const lookup = useIdLookup(query);
   const contacts = useRecentContacts();
   const setPanel = useChat((s) => s.setPanel);
-  const router = useRouter();
-  const q = query.trim().toLowerCase();
-  const isEmail = EMAIL_RE.test(q);
   const me = useChat((s) => s.me);
+  const router = useRouter();
 
-  const open = async (email: string) => {
-    if (email.toLowerCase() === me?.email.toLowerCase()) {
-      toast.error("You can't start a chat with yourself");
-      return;
-    }
+  const open = async (chatitId: string) => {
+    if (chatitId === me?.chatit_id) return toast.error("That's your own ChatIT ID");
     setBusy(true);
     try {
-      const id = await startConversation([email]);
+      const id = await startConversation([chatitId]);
       setPanel(null);
       router.push(`/chat/${id}`);
     } catch (e) {
@@ -527,33 +568,42 @@ function NewChatPanel() {
     }
   };
 
-  const filteredContacts = contacts.filter(
-    (c) => !q || c.email.includes(q) || (c.full_name ?? "").toLowerCase().includes(q),
-  );
-
   return (
     <div className="pb-6">
-      <div className="sticky top-0 z-10 bg-panel px-4 py-3">
-        <Input
-          autoFocus
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search name or enter an email address"
-          className="bg-secondary"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && isEmail) void open(q);
-          }}
-        />
+      <div className="sticky top-0 z-10 space-y-2 bg-panel px-4 pt-4 pb-3">
+        <IdInput value={query} onChange={setQuery} onEnter={() => lookup.user && void open(lookup.user.chatit_id)} />
+        <p className="px-1 text-xs text-muted-foreground">Enter the 7-character ChatIT ID of the person you want to message.</p>
       </div>
+
       {busy ? (
         <div className="flex justify-center py-6">
           <Loader2 className="size-6 animate-spin text-primary" />
         </div>
       ) : null}
+
+      {lookup.valid ? (
+        lookup.loading ? (
+          <p className="px-6 py-4 text-sm text-muted-foreground">Looking up {formatChatitId(lookup.id)}…</p>
+        ) : lookup.user ? (
+          <PersonRow
+            name={lookup.user.full_name || "ChatIT user"}
+            seed={lookup.user.chatit_id}
+            avatar={lookup.user.avatar_url}
+            subtitle={lookup.user.about || formatChatitId(lookup.user.chatit_id)}
+            onClick={() => void open(lookup.user!.chatit_id)}
+            right={<span className="text-sm font-medium text-primary">Message</span>}
+          />
+        ) : (
+          <div className="mx-4 rounded-xl bg-secondary/70 p-4 text-sm text-muted-foreground">
+            No one on ChatIT has the ID <span className="font-mono font-semibold">{formatChatitId(lookup.id)}</span>. Check the ID and try again.
+          </div>
+        )
+      ) : null}
+
       <button
         type="button"
         onClick={() => useChat.getState().setPanel("new-group")}
-        className="flex w-full cursor-pointer items-center gap-4 px-5 py-3 text-left hover:bg-hover"
+        className="mt-2 flex w-full cursor-pointer items-center gap-4 px-5 py-3 text-left hover:bg-hover"
       >
         <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <Users className="size-5" />
@@ -561,97 +611,50 @@ function NewChatPanel() {
         <span className="text-[15px]">New group</span>
       </button>
 
-      {isEmail && !results.some((r) => r.email === q) ? (
+      {contacts.length ? <div className="px-6 pt-4 pb-1 text-sm font-medium text-primary">Your contacts</div> : null}
+      {contacts.map((c) => (
         <PersonRow
-          name={q}
-          email={q}
-          subtitle="Not on ChatIT yet — they'll get your messages by email"
-          onClick={() => void open(q)}
-          right={<UserPlus className="size-5 text-primary" />}
-        />
-      ) : null}
-
-      {results.length ? <div className="px-6 pt-4 pb-1 text-sm font-medium text-primary">On ChatIT</div> : null}
-      {results.map((u) => (
-        <PersonRow
-          key={u.id}
-          name={u.full_name || u.email}
-          email={u.email}
-          avatar={u.avatar_url}
-          subtitle={u.about || u.email}
-          onClick={() => void open(u.email)}
-        />
-      ))}
-      {loading ? <p className="px-6 py-3 text-sm text-muted-foreground">Searching…</p> : null}
-
-      {filteredContacts.length ? <div className="px-6 pt-4 pb-1 text-sm font-medium text-primary">Recent contacts</div> : null}
-      {filteredContacts.map((c) => (
-        <PersonRow
-          key={c.email}
-          name={c.full_name || c.email}
-          email={c.email}
+          key={c.chatit_id}
+          name={c.full_name || "ChatIT user"}
+          seed={c.chatit_id}
           avatar={c.avatar_url}
-          subtitle={c.about || c.email}
-          onClick={() => void open(c.email)}
+          subtitle={c.about || formatChatitId(c.chatit_id)}
+          onClick={() => void open(c.chatit_id)}
         />
       ))}
 
-      {!q ? (
-        <p className="px-6 py-6 text-sm text-muted-foreground">
-          Type a name to find people already on ChatIT, or enter any email address — people who aren&apos;t on ChatIT
-          receive your messages as regular emails and can reply from Gmail.
-        </p>
+      {me ? (
+        <div className="mx-4 mt-6 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+          <p className="mb-2">Want someone to message you? Share your ID:</p>
+          <ChatitIdBadge id={me.chatit_id} />
+        </div>
       ) : null}
     </div>
   );
 }
 
-function useRecentContacts() {
-  const conversations = useChat((s) => s.conversations);
-  const me = useChat((s) => s.me);
-  const seen = new Map<string, { email: string; full_name: string | null; avatar_url: string | null; about: string | null }>();
-  for (const c of conversations) {
-    for (const p of c.participants) {
-      const e = p.email.toLowerCase();
-      if (e === me?.email.toLowerCase() || seen.has(e)) continue;
-      seen.set(e, { email: e, full_name: p.full_name, avatar_url: p.avatar_url, about: p.about });
-    }
-  }
-  return [...seen.values()].slice(0, 30);
-}
-
 function NewGroupPanel() {
   const [step, setStep] = useState<1 | 2>(1);
   const [query, setQuery] = useState("");
-  const [members, setMembers] = useState<{ email: string; name: string; avatar?: string | null }[]>([]);
+  const [members, setMembers] = useState<{ chatit_id: string; name: string; avatar?: string | null }[]>([]);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
-  const { results } = usePeopleSearch(query);
+  const lookup = useIdLookup(query);
   const contacts = useRecentContacts();
-  const me = useChat((s) => s.me);
   const setPanel = useChat((s) => s.setPanel);
   const router = useRouter();
-  const q = query.trim().toLowerCase();
 
-  const add = (email: string, name: string, avatar?: string | null) => {
-    const e = email.toLowerCase();
-    if (e === me?.email.toLowerCase() || members.some((m) => m.email === e)) return;
-    setMembers((m) => [...m, { email: e, name, avatar }]);
+  const add = (chatit_id: string, name: string, avatar?: string | null) => {
+    if (members.some((m) => m.chatit_id === chatit_id)) return;
+    setMembers((m) => [...m, { chatit_id, name, avatar }]);
     setQuery("");
   };
-
-  const candidates = [
-    ...results.map((u) => ({ email: u.email, name: u.full_name || u.email, avatar: u.avatar_url, sub: u.about })),
-    ...contacts
-      .filter((c) => !q || c.email.includes(q) || (c.full_name ?? "").toLowerCase().includes(q))
-      .map((c) => ({ email: c.email, name: c.full_name || c.email, avatar: c.avatar_url, sub: c.about })),
-  ].filter((c, i, arr) => arr.findIndex((x) => x.email === c.email) === i && !members.some((m) => m.email === c.email));
 
   const create = async () => {
     setBusy(true);
     try {
       const id = await startConversation(
-        members.map((m) => m.email),
+        members.map((m) => m.chatit_id),
         { title: title.trim(), group: true },
       );
       setPanel(null);
@@ -687,8 +690,7 @@ function NewGroupPanel() {
           />
         </div>
         <p className="text-sm text-muted-foreground">
-          {members.length} member{members.length === 1 ? "" : "s"}: {members.map((m) => m.name).join(", ")}. Each message is
-          emailed to every member.
+          {members.length} member{members.length === 1 ? "" : "s"}: {members.map((m) => m.name).join(", ")}
         </p>
         <div className="flex justify-between">
           <Button variant="ghost" onClick={() => setStep(1)}>
@@ -702,19 +704,21 @@ function NewGroupPanel() {
     );
   }
 
+  const suggestions = contacts.filter((c) => !members.some((m) => m.chatit_id === c.chatit_id));
+
   return (
     <div className="pb-24">
       <div className="sticky top-0 z-10 space-y-2 bg-panel px-4 py-3">
         {members.length ? (
           <div className="flex flex-wrap gap-1.5">
             {members.map((m) => (
-              <span key={m.email} className="flex items-center gap-1.5 rounded-full bg-secondary py-0.5 pr-1 pl-0.5 text-sm">
-                <UserAvatar name={m.name} seed={m.email} src={m.avatar} className="size-6" />
+              <span key={m.chatit_id} className="flex items-center gap-1.5 rounded-full bg-secondary py-0.5 pr-1 pl-0.5 text-sm">
+                <UserAvatar name={m.name} seed={m.chatit_id} src={m.avatar} className="size-6" />
                 <span className="max-w-32 truncate">{m.name}</span>
                 <button
                   type="button"
                   className="cursor-pointer rounded-full p-0.5 hover:bg-accent"
-                  onClick={() => setMembers((all) => all.filter((x) => x.email !== m.email))}
+                  onClick={() => setMembers((all) => all.filter((x) => x.chatit_id !== m.chatit_id))}
                   aria-label={`Remove ${m.name}`}
                 >
                   <X className="size-3.5" />
@@ -723,25 +727,34 @@ function NewGroupPanel() {
             ))}
           </div>
         ) : null}
-        <Input
-          autoFocus
+        <IdInput
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if ((e.key === "Enter" || e.key === ",") && EMAIL_RE.test(q)) {
-              e.preventDefault();
-              add(q, q);
-            }
-          }}
-          placeholder="Add people by name or email"
-          className="bg-secondary"
+          onChange={setQuery}
+          onEnter={() => lookup.user && add(lookup.user.chatit_id, lookup.user.full_name || "ChatIT user", lookup.user.avatar_url)}
         />
       </div>
-      {EMAIL_RE.test(q) && !candidates.some((c) => c.email === q) ? (
-        <PersonRow name={q} email={q} subtitle="Add by email" onClick={() => add(q, q)} right={<UserPlus className="size-5 text-primary" />} />
+      {lookup.valid && lookup.user ? (
+        <PersonRow
+          name={lookup.user.full_name || "ChatIT user"}
+          seed={lookup.user.chatit_id}
+          avatar={lookup.user.avatar_url}
+          subtitle={formatChatitId(lookup.user.chatit_id)}
+          onClick={() => add(lookup.user!.chatit_id, lookup.user!.full_name || "ChatIT user", lookup.user!.avatar_url)}
+          right={<UserPlus className="size-5 text-primary" />}
+        />
+      ) : lookup.notFound ? (
+        <p className="px-6 py-3 text-sm text-muted-foreground">No ChatIT user with ID {formatChatitId(lookup.id)}.</p>
       ) : null}
-      {candidates.map((c) => (
-        <PersonRow key={c.email} name={c.name} email={c.email} avatar={c.avatar} subtitle={c.sub || c.email} onClick={() => add(c.email, c.name, c.avatar)} />
+      {suggestions.length ? <div className="px-6 pt-4 pb-1 text-sm font-medium text-primary">Your contacts</div> : null}
+      {suggestions.map((c) => (
+        <PersonRow
+          key={c.chatit_id}
+          name={c.full_name || "ChatIT user"}
+          seed={c.chatit_id}
+          avatar={c.avatar_url}
+          subtitle={formatChatitId(c.chatit_id)}
+          onClick={() => add(c.chatit_id, c.full_name || "ChatIT user", c.avatar_url)}
+        />
       ))}
       {members.length ? (
         <div className="absolute right-0 bottom-0 left-0 flex justify-center bg-gradient-to-t from-panel via-panel to-transparent py-5">

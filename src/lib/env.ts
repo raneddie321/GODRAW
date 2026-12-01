@@ -47,3 +47,10 @@ export function siteUrl(fallbackOrigin?: string) {
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   return "http://localhost:3000";
 }
+
+/** RanEddie ID (Clerk production instance for raneddie.com). The publishable key is public by design. */
+export const CLERK_PUBLISHABLE_KEY =
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "pk_live_Y2xlcmsucmFuZWRkaWUuY29tJA";
+export const RANEDDIE_ID_URL = process.env.NEXT_PUBLIC_RANEDDIE_ID_URL ?? "https://id.raneddie.com";
+export const CLERK_ISSUER = process.env.CLERK_ISSUER ?? "https://clerk.raneddie.com";
+export const CANONICAL_HOST = "chatit.raneddie.com";

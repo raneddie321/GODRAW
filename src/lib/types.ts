@@ -20,6 +20,10 @@ export const DEFAULT_SETTINGS: Required<UserSettings> = {
 export type Profile = {
   id: string;
   email: string;
+  chatit_id: string;
+  clerk_user_id: string | null;
+  onboarded_at: string | null;
+  mail_provider: "gmail" | "outlook" | "yahoo" | null;
   full_name: string | null;
   avatar_url: string | null;
   about: string;
@@ -32,6 +36,7 @@ export type Profile = {
 export type Participant = {
   email: string;
   user_id: string | null;
+  chatit_id: string | null;
   role: "admin" | "member";
   last_read_at: string | null;
   full_name: string | null;
@@ -91,7 +96,7 @@ export type Message = {
 
 export type UserSearchResult = {
   id: string;
-  email: string;
+  chatit_id: string;
   full_name: string | null;
   avatar_url: string | null;
   about: string | null;

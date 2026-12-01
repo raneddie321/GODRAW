@@ -1,7 +1,24 @@
-# ChatIT — Setup Guide (beginner-friendly)
+# ChatIT — Setup Guide
 
-**Live app:** https://godraw-messenger.vercel.app
-**Health check:** https://godraw-messenger.vercel.app/api/health. When everything is configured it shows `"ready": true`.
+**Live app:** https://chatit.raneddie.com
+
+## How sign-in works now
+
+1. **RanEddie ID** (Clerk app "RanEddie ID", production instance on `clerk.raneddie.com`). ChatIT only uses the
+   public publishable key and verifies sessions with Clerk's public keys, so **no Clerk secret is stored in ChatIT**.
+   This works because ChatIT runs on a `raneddie.com` subdomain.
+2. The first sign-in creates a ChatIT account with a unique **7-character ChatIT ID** (shown in Setup and Settings).
+3. **Setup:** display name, profile photo, about.
+4. **Connect email:** Google (Gmail) works today; Outlook and Yahoo are shown as "Coming soon".
+5. People find each other **only by ChatIT ID**. Email addresses are never shown to other users.
+
+Google OAuth client settings needed (already done):
+- Authorized JavaScript origin: `https://chatit.raneddie.com`
+- Authorized redirect URI: `https://chatit.raneddie.com/auth/google/callback`
+
+Production deploys from the `main` branch automatically.
+
+---
 
 ## What is already done (you don't need to touch these)
 

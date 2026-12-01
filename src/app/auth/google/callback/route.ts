@@ -1,30 +1,40 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { decodeJwt } from "jose";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { saveGoogleTokens } from "@/lib/server/google";
 import { GMAIL_SCOPE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-function fail(origin: string, error: string, detail?: string) {
-  const url = new URL("/login", origin);
-  url.searchParams.set("error", error);
+function back(origin: string, path: string, error?: string, detail?: string) {
+  const url = new URL(path, origin);
+  if (error) url.searchParams.set("error", error);
   if (detail) url.searchParams.set("detail", detail.slice(0, 300));
-  return NextResponse.redirect(url);
+  const res = NextResponse.redirect(url);
+  for (const name of ["g_state", "g_next"]) res.cookies.set(name, "", { path: "/auth/google", maxAge: 0 });
+  return res;
 }
 
-/** Google → here: exchange the code, create the Supabase session from the ID token, store Gmail tokens. */
+/** Google → here: store the Gmail tokens on the signed-in ChatIT account. */
 export async function GET(request: NextRequest) {
   const { origin, searchParams } = request.nextUrl;
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return back(origin, "/login");
+  const userId = auth.user.id;
+
   const oauthError = searchParams.get("error");
-  if (oauthError) return fail(origin, "oauth", oauthError);
+  if (oauthError) return back(origin, "/setup", "google_cancelled", oauthError);
 
   const code = searchParams.get("code");
   const state = searchParams.get("state");
-  const savedState = request.cookies.get("g_state")?.value;
-  const nonce = request.cookies.get("g_nonce")?.value;
+  if (!code || !state || state !== request.cookies.get("g_state")?.value) {
+    return back(origin, "/setup", "google_expired");
+  }
   const next = request.cookies.get("g_next")?.value ?? "/chat";
-  if (!code || !state || state !== savedState || !nonce) return fail(origin, "exchange", "Sign-in session expired, please try again.");
 
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -43,35 +53,54 @@ export async function GET(request: NextRequest) {
     id_token?: string;
     expires_in?: number;
     scope?: string;
-    error_description?: string;
     error?: string;
+    error_description?: string;
   };
   if (!tokenRes.ok || !tokens.access_token || !tokens.id_token) {
-    return fail(origin, "exchange", tokens.error_description || tokens.error);
+    return back(origin, "/setup", "google_failed", tokens.error_description || tokens.error);
   }
-  if (!(tokens.scope ?? "").split(" ").includes(GMAIL_SCOPE)) return fail(origin, "gmail_permission");
+  if (!(tokens.scope ?? "").split(" ").includes(GMAIL_SCOPE)) return back(origin, "/setup", "gmail_permission");
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithIdToken({
-    provider: "google",
-    token: tokens.id_token,
-    access_token: tokens.access_token,
-    nonce,
-  });
-  if (error || !data.user) return fail(origin, "exchange", error?.message);
+  // The ID token comes straight from Google's token endpoint over TLS, so its claims can be read directly.
+  const claims = decodeJwt(tokens.id_token) as { email?: string; email_verified?: boolean };
+  const gmail = claims.email?.toLowerCase();
+  if (!gmail || claims.email_verified === false) return back(origin, "/setup", "google_failed", "Google did not return a verified email");
+
+  const admin = createAdminClient();
+  const { data: owner } = await admin.from("profiles").select("id").eq("email", gmail).maybeSingle();
+  if (owner && owner.id !== userId) return back(origin, "/setup", "gmail_taken");
+
+  const { data: current } = await admin.from("profiles").select("email, onboarded_at").eq("id", userId).single();
+  const changed = current?.email?.toLowerCase() !== gmail;
+
+  if (changed) {
+    const { error } = await admin.auth.admin.updateUserById(userId, { email: gmail, email_confirm: true });
+    if (error) return back(origin, "/setup", "google_failed", error.message);
+    await admin.from("conversation_participants").update({ email: gmail }).eq("user_id", userId);
+    // A different mailbox: start its sync and label fresh.
+    await admin.from("google_tokens").update({ gmail_history_id: null, gmail_label_id: null }).eq("user_id", userId);
+  }
 
   try {
-    await saveGoogleTokens(data.user.id, {
+    await saveGoogleTokens(userId, {
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
       expiresInSec: tokens.expires_in,
       scope: tokens.scope,
     });
   } catch (e) {
-    return fail(origin, "token_store", e instanceof Error ? e.message : undefined);
+    return back(origin, "/setup", "google_failed", e instanceof Error ? e.message : undefined);
   }
 
-  const res = NextResponse.redirect(new URL(next, origin));
-  for (const name of ["g_state", "g_nonce", "g_next"]) res.cookies.set(name, "", { path: "/auth/google", maxAge: 0 });
-  return res;
+  await admin
+    .from("profiles")
+    .update({
+      email: gmail,
+      mail_provider: "gmail",
+      gmail_connected: true,
+      onboarded_at: current?.onboarded_at ?? new Date().toISOString(),
+    })
+    .eq("id", userId);
+
+  return back(origin, next);
 }

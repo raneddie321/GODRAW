@@ -1,32 +1,46 @@
-import { Lock, Mail, MessageCircle, Zap } from "lucide-react";
+"use client";
+
+import { Fingerprint, Lock, MessageSquarePlus, Users, Zap } from "lucide-react";
 
 import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { ChatitIdBadge } from "@/components/chatit-id-badge";
+import { useChat } from "./store";
 
 export function EmptyState() {
+  const me = useChat((s) => s.me);
+  const setPanel = useChat((s) => s.setPanel);
   return (
-    <div className="flex flex-1 flex-col items-center justify-center border-l bg-panel-header px-10 text-center">
-      <div className="relative mb-8">
-        <div className="absolute inset-0 -z-0 scale-150 rounded-full bg-primary/10 blur-2xl" />
-        <Logo className="relative size-24" />
-      </div>
-      <h2 className="text-3xl font-light tracking-tight">ChatIT for Web</h2>
-      <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Chat with anyone who has an email address. Messages travel through your own Gmail account — people on ChatIT see
-        them instantly, everyone else gets a regular email they can reply to.
+    <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden border-l bg-panel-header px-10 text-center">
+      <div aria-hidden className="absolute top-1/3 left-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/15 blur-3xl" />
+      <Logo className="relative size-24" />
+      <h2 className="relative mt-8 text-3xl font-semibold tracking-tight">ChatIT for Web</h2>
+      <p className="relative mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+        Pick a chat on the left, or start a new one with a friend&apos;s ChatIT ID.
       </p>
-      <div className="mt-8 grid max-w-lg gap-3 text-left text-sm sm:grid-cols-3">
-        <div className="rounded-lg bg-panel p-3">
-          <Zap className="mb-2 size-4 text-primary" /> Real-time between ChatIT users
+      <div className="relative mt-6 flex flex-col items-center gap-3">
+        <Button onClick={() => setPanel("new-chat")}>
+          <MessageSquarePlus /> New chat
+        </Button>
+        {me ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            Your ID <ChatitIdBadge id={me.chatit_id} size="sm" />
+          </div>
+        ) : null}
+      </div>
+      <div className="relative mt-10 grid max-w-xl gap-3 text-left text-sm sm:grid-cols-3">
+        <div className="rounded-xl border bg-panel p-4">
+          <Zap className="mb-2 size-4 text-primary" /> Real-time messages and read receipts
         </div>
-        <div className="rounded-lg bg-panel p-3">
-          <Mail className="mb-2 size-4 text-primary" /> Works with any email address
+        <div className="rounded-xl border bg-panel p-4">
+          <Fingerprint className="mb-2 size-4 text-primary" /> Find people by ChatIT ID
         </div>
-        <div className="rounded-lg bg-panel p-3">
-          <MessageCircle className="mb-2 size-4 text-primary" /> Photos, files, groups & replies
+        <div className="rounded-xl border bg-panel p-4">
+          <Users className="mb-2 size-4 text-primary" /> Groups, photos, files and replies
         </div>
       </div>
-      <p className="mt-10 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Lock className="size-3" /> Your Google tokens are encrypted at rest. Only you can read your chats.
+      <p className="relative mt-10 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Lock className="size-3" /> Your email address is never shown to other people.
       </p>
     </div>
   );

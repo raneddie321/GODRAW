@@ -146,7 +146,7 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
               <span className="w-1 shrink-0" style={{ backgroundColor: colorFor(replyTo.sender_email) }} />
               <div className="min-w-0 px-3 py-2 text-sm">
                 <div className="font-medium" style={{ color: colorFor(replyTo.sender_email) }}>
-                  {replyTo.sender_email === me?.email ? "You" : replyTo.sender_name || replyTo.sender_email}
+                  {replyTo.sender_email === me?.email ? "You" : replyTo.sender_name || "ChatIT user"}
                 </div>
                 <div className="truncate text-muted-foreground">
                   {replyTo.body || (replyTo.kind === "image" ? "📷 Photo" : "📎 File")}

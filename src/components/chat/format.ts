@@ -38,7 +38,7 @@ export function fileSize(bytes: number) {
 }
 
 export function participantName(p: Pick<Participant, "full_name" | "email">) {
-  return p.full_name || p.email.split("@")[0];
+  return p.full_name || "ChatIT user";
 }
 
 export function otherParticipants(c: ConversationSummary, me: Profile | null) {

@@ -2,20 +2,30 @@ import { type NextRequest } from "next/server";
 
 import { requireUser } from "@/lib/server/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { EMAIL_RE, handleError, HttpError, json, normalizeEmail } from "@/lib/server/http";
+import { handleError, HttpError, json } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 
-/** Creates (or reopens) a 1:1 chat, or creates a group chat. */
+/** Creates (or reopens) a 1:1 chat, or creates a group chat, between ChatIT users (by ChatIT ID). */
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
-    const body = (await request.json()) as { emails?: string[]; title?: string; group?: boolean };
-    const emails = [...new Set((body.emails ?? []).map(normalizeEmail))].filter((e) => e && e !== user.email);
-    const invalid = emails.filter((e) => !EMAIL_RE.test(e));
-    if (invalid.length) throw new HttpError(400, `Invalid email: ${invalid.join(", ")}`);
-    if (!emails.length) throw new HttpError(400, "Add at least one other person");
-    if (emails.length > 50) throw new HttpError(400, "Groups can have up to 50 people");
+    const body = (await request.json()) as { chatitIds?: string[]; title?: string; group?: boolean };
+    const ids = [
+      ...new Set((body.chatitIds ?? []).map((id) => String(id).trim().toUpperCase().replace(/[^A-Z0-9]/g, ""))),
+    ].filter(Boolean);
+    if (!ids.length) throw new HttpError(400, "Add at least one person by their ChatIT ID");
+    if (ids.length > 50) throw new HttpError(400, "Groups can have up to 50 people");
+
+    const lookup = createAdminClient();
+    const { data: found } = await lookup
+      .from("profiles")
+      .select("id, email, chatit_id, onboarded_at, gmail_connected")
+      .in("chatit_id", ids);
+    const usable = (found ?? []).filter((p) => p.onboarded_at && p.gmail_connected && p.id !== user.id);
+    const missing = ids.filter((id) => !usable.some((p) => p.chatit_id === id));
+    if (missing.length) throw new HttpError(400, `No ChatIT user with ID ${missing.join(", ")}`);
+    const emails = usable.map((p) => String(p.email).toLowerCase());
 
     const isGroup = Boolean(body.group) || emails.length > 1;
     const title = (body.title ?? "").trim();
@@ -28,7 +38,7 @@ export async function POST(request: NextRequest) {
       .in("email", [user.email, ...emails]);
     const byEmail = new Map((profiles ?? []).map((p) => [String(p.email).toLowerCase(), p]));
     const me = byEmail.get(user.email);
-    const nameOf = (email: string) => byEmail.get(email)?.full_name || email.split("@")[0];
+    const nameOf = (email: string) => byEmail.get(email)?.full_name || "ChatIT user";
 
     if (!isGroup) {
       const other = emails[0];
@@ -49,7 +59,7 @@ export async function POST(request: NextRequest) {
           is_group: false,
           direct_key: directKey,
           created_by: user.id,
-          email_subject: `ChatIT chat: ${me?.full_name || user.email} & ${nameOf(other)}`,
+          email_subject: `ChatIT: ${me?.full_name || "Chat"} & ${nameOf(other)}`,
         })
         .select("id")
         .single();
@@ -101,7 +111,7 @@ export async function POST(request: NextRequest) {
       sender_email: user.email,
       sender_name: me?.full_name,
       kind: "system",
-      body: `${me?.full_name || user.email} created the group "${title}"`,
+      body: `${me?.full_name || "Someone"} created the group "${title}"`,
       status: "sent",
     });
 

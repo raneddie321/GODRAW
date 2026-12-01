@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import Link from "next/link";
-import { Archive, BellOff, ChevronDown, Mail, Pin, PinOff, Trash2, CheckCheck, ArchiveRestore } from "lucide-react";
+import { Archive, BellOff, ChevronDown, Pin, PinOff, Trash2, CheckCheck, ArchiveRestore } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -67,7 +67,7 @@ function ConversationItemImpl({
       >
         <UserAvatar
           name={title}
-          seed={c.is_group ? c.id : direct?.email ?? c.id}
+          seed={c.is_group ? c.id : direct?.chatit_id ?? c.id}
           src={conversationAvatar(c, me)}
           group={c.is_group}
           online={online}
@@ -87,13 +87,10 @@ function ConversationItemImpl({
               ) : (
                 <>
                   {tick ? <Ticks state={tick} className="shrink-0" /> : null}
-                  {!c.last_message_preview && !c.is_group && direct && !direct.user_id ? (
-                    <Mail className="size-3.5 shrink-0" />
-                  ) : null}
                   <span className="truncate">
                     {senderPrefix}
                     {c.last_message_preview ??
-                      (direct && !direct.user_id ? `Chat with ${direct.email} by email` : "Tap to start chatting")}
+                      "Say hi 👋"}
                   </span>
                 </>
               )}
