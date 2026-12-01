@@ -13,6 +13,7 @@ export async function POST() {
     const result = await syncGmail(user);
     return json(result);
   } catch (e) {
+    console.error("[sync]", e instanceof Error ? e.message : e);
     if (!(e instanceof HttpError)) {
       try {
         const user = await requireUser();

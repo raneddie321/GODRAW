@@ -149,6 +149,14 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
             </Button>
           </div>
         </div>
+      ) : gmail?.error ? (
+        <div className="mx-3 mb-2 flex items-start gap-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          <MailWarning className="mt-0.5 size-5 shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">Gmail sync problem</p>
+            <p className="break-words opacity-90">{gmail.error}</p>
+          </div>
+        </div>
       ) : null}
 
       {/* Search + filters */}

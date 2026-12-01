@@ -41,7 +41,8 @@ async function gmail<T>(token: string, url: string, init: RequestInit = {}): Pro
     } catch {
       /* ignore */
     }
-    const code = res.status === 401 ? "gmail_not_connected" : res.status === 404 ? "not_found" : "gmail_error";
+    const code = res.status === 401 ? "gmail_not_connected" : res.status === 404 ? "not_found" : "gmail_api_error";
+    console.error(`[gmail] ${res.status} ${url.split("?")[0]}: ${message}`);
     throw new GmailApiError(res.status === 401 ? 409 : res.status, message, code);
   }
   if (res.status === 204) return undefined as T;

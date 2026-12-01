@@ -39,8 +39,10 @@ export async function runSync(manual = false) {
     if (res.imported > 0) await refreshConversations();
     if (manual) toast.success(res.imported ? `Imported ${res.imported} new message(s) from Gmail` : "Gmail is up to date");
   } catch (e) {
-    if (e instanceof ApiError && e.code?.startsWith("gmail_")) {
+    if (e instanceof ApiError && (e.code === "gmail_not_connected" || e.code === "gmail_scope_missing")) {
       useChat.getState().setGmail({ connected: false, lastSyncedAt: null, error: e.message });
+    } else if (e instanceof ApiError && e.code === "gmail_api_error") {
+      useChat.getState().setGmail({ connected: true, lastSyncedAt: null, error: e.message });
     } else if (manual) {
       toast.error(e instanceof Error ? e.message : "Sync failed");
     }
