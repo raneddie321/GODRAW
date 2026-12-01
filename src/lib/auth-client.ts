@@ -1,21 +1,10 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { GOOGLE_SCOPES } from "@/lib/constants";
 
-/** Starts Google sign-in through Supabase Auth, requesting Gmail access and a refresh token. */
+/** Starts Google sign-in (direct OAuth with Gmail access; see /auth/google). */
 export async function signInWithGoogle(next = "/chat") {
-  const supabase = createClient();
-  const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo,
-      scopes: GOOGLE_SCOPES,
-      queryParams: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
-    },
-  });
-  if (error) throw error;
+  window.location.assign(`/auth/google?next=${encodeURIComponent(next)}`);
 }
 
 export async function signOut() {
