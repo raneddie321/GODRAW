@@ -4,7 +4,7 @@ export type UserSettings = {
   sounds?: boolean;
   desktopNotifications?: boolean;
   readReceipts?: boolean;
-  /** Remove GoDraw chat emails from the Gmail inbox (they stay under the "GoDraw" label). */
+  /** Remove ChatIT chat emails from the Gmail inbox (they stay under the "ChatIT" label). */
   archiveChatEmails?: boolean;
 };
 

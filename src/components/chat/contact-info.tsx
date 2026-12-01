@@ -114,7 +114,7 @@ export function ContactInfo({ c }: { c: ConversationSummary }) {
           {direct ? (
             <p className="mt-1 text-sm text-muted-foreground">
               {!direct.user_id
-                ? "Not on GoDraw — chatting by email"
+                ? "Not on ChatIT — chatting by email"
                 : online[direct.user_id]
                   ? "online"
                   : lastSeen(direct.last_seen_at)}

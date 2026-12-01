@@ -324,7 +324,7 @@ function SettingsPanel() {
         <SettingRow icon={<Bell />} title="Sounds" description="Play a sound for incoming messages">
           <Switch checked={settings.sounds} onCheckedChange={(v) => void update({ sounds: v })} />
         </SettingRow>
-        <SettingRow icon={<Bell />} title="Desktop notifications" description="Show alerts when GoDraw is in the background">
+        <SettingRow icon={<Bell />} title="Desktop notifications" description="Show alerts when ChatIT is in the background">
           <Switch checked={settings.desktopNotifications} onCheckedChange={(v) => void toggleDesktop(v)} />
         </SettingRow>
       </Section>
@@ -397,7 +397,7 @@ function SettingsPanel() {
         <SettingRow
           icon={<Mail />}
           title="Keep chat emails out of my Inbox"
-          description='Chat emails skip your Inbox and are kept under the "GoDraw" label in Gmail'
+          description='Chat emails skip your Inbox and are kept under the "ChatIT" label in Gmail'
         >
           <Switch checked={settings.archiveChatEmails} onCheckedChange={(v) => void update({ archiveChatEmails: v })} />
         </SettingRow>
@@ -428,7 +428,7 @@ function SettingsPanel() {
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete your account?"
-        description="This revokes GoDraw's access to your Gmail and permanently deletes your profile. Messages you already sent stay with the people you sent them to (and in their Gmail). This cannot be undone."
+        description="This revokes ChatIT's access to your Gmail and permanently deletes your profile. Messages you already sent stay with the people you sent them to (and in their Gmail). This cannot be undone."
         confirmLabel="Delete account"
         destructive
         onConfirm={async () => {
@@ -565,13 +565,13 @@ function NewChatPanel() {
         <PersonRow
           name={q}
           email={q}
-          subtitle="Not on GoDraw yet — they'll get your messages by email"
+          subtitle="Not on ChatIT yet — they'll get your messages by email"
           onClick={() => void open(q)}
           right={<UserPlus className="size-5 text-primary" />}
         />
       ) : null}
 
-      {results.length ? <div className="px-6 pt-4 pb-1 text-sm font-medium text-primary">On GoDraw</div> : null}
+      {results.length ? <div className="px-6 pt-4 pb-1 text-sm font-medium text-primary">On ChatIT</div> : null}
       {results.map((u) => (
         <PersonRow
           key={u.id}
@@ -598,7 +598,7 @@ function NewChatPanel() {
 
       {!q ? (
         <p className="px-6 py-6 text-sm text-muted-foreground">
-          Type a name to find people already on GoDraw, or enter any email address — people who aren&apos;t on GoDraw
+          Type a name to find people already on ChatIT, or enter any email address — people who aren&apos;t on ChatIT
           receive your messages as regular emails and can reply from Gmail.
         </p>
       ) : null}

@@ -26,8 +26,8 @@ const METADATA_HEADERS = [
   "Message-ID",
   "In-Reply-To",
   "References",
-  "X-GoDraw-Conversation",
-  "X-GoDraw-Message-Id",
+  "X-ChatIT-Conversation",
+  "X-ChatIT-Message-Id",
 ];
 const MAX_IDS_PER_SYNC = 150;
 
@@ -44,7 +44,7 @@ export type SyncResult = { imported: number; scanned: number; reset?: boolean };
 
 /**
  * Pulls new Gmail messages for the signed-in user and turns the ones that belong
- * to a chat (GoDraw emails, replies to them, or mail exchanged with a 1:1 contact)
+ * to a chat (ChatIT emails, replies to them, or mail exchanged with a 1:1 contact)
  * into chat messages.
  */
 export async function syncGmail(user: SessionUser): Promise<SyncResult> {
@@ -198,8 +198,8 @@ async function processMessage(ctx: Context, gmailId: string): Promise<boolean> {
   if (labels.includes("DRAFT") || labels.includes("SPAM") || labels.includes("TRASH")) return false;
 
   const headers = meta.payload?.headers;
-  const appMessageId = headerValue(headers, "X-GoDraw-Message-Id");
-  const appConversationId = headerValue(headers, "X-GoDraw-Conversation");
+  const appMessageId = headerValue(headers, "X-ChatIT-Message-Id");
+  const appConversationId = headerValue(headers, "X-ChatIT-Conversation");
 
   if (appMessageId) {
     const { data: known } = await admin.from("messages").select("id").eq("id", appMessageId).maybeSingle();

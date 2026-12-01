@@ -182,6 +182,6 @@ export function useChatData(activeId: string | null) {
   // Unread count in the tab title
   const totalUnread = useChat((s) => s.conversations.reduce((n, c) => n + (c.muted ? 0 : Number(c.unread_count)), 0));
   useEffect(() => {
-    document.title = totalUnread ? `(${totalUnread}) GoDraw` : "GoDraw";
+    document.title = totalUnread ? `(${totalUnread}) ChatIT` : "ChatIT";
   }, [totalUnread]);
 }

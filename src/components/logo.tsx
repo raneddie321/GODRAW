@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** GoDraw mark: a speech bubble with an envelope fold. */
+/** ChatIT mark: a speech bubble with an envelope fold. */
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("size-10", className)} aria-hidden="true">

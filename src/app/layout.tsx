@@ -8,10 +8,10 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "GoDraw — Messaging powered by Gmail",
+  title: "ChatIT — Messaging powered by Gmail",
   description:
-    "A fast, modern messenger that delivers every message through your own Gmail. Chat in real time with GoDraw users and with anyone who has an email address.",
-  applicationName: "GoDraw",
+    "A fast, modern messenger that delivers every message through your own Gmail. Chat in real time with ChatIT users and with anyone who has an email address.",
+  applicationName: "ChatIT",
 };
 
 export const viewport: Viewport = {

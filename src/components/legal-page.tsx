@@ -8,7 +8,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
       <header className="mx-auto flex max-w-3xl items-center gap-2.5 px-5 py-6">
         <Link href="/" className="flex items-center gap-2.5">
           <Logo className="size-8" />
-          <span className="text-lg font-semibold">GoDraw</span>
+          <span className="text-lg font-semibold">ChatIT</span>
         </Link>
       </header>
       <main className="mx-auto max-w-3xl px-5 pb-20">

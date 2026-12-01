@@ -30,7 +30,7 @@ export function rfcMessageIdFor(messageId: string) {
   return `<${messageId}@godraw.mail>`;
 }
 
-/** Returns the label id of the user's "GoDraw" Gmail label, creating it once. */
+/** Returns the label id of the user's "ChatIT" Gmail label, creating it once. */
 export async function getAppLabelId(userId: string, token: string) {
   const admin = createAdminClient();
   const { data } = await admin.from("google_tokens").select("gmail_label_id").eq("user_id", userId).maybeSingle();
@@ -196,7 +196,7 @@ export async function deliverMessage(user: SessionUser, messageId: string) {
       .eq("conversation_id", message.conversation_id)
       .eq("user_id", user.id);
 
-    // Best effort: tag the sent mail with the GoDraw label.
+    // Best effort: tag the sent mail with the ChatIT label.
     try {
       const labelId = await getAppLabelId(user.id, token);
       await modifyMessage(token, sent.id, [labelId], []);

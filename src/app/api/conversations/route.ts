@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
           is_group: false,
           direct_key: directKey,
           created_by: user.id,
-          email_subject: `GoDraw chat: ${me?.full_name || user.email} & ${nameOf(other)}`,
+          email_subject: `ChatIT chat: ${me?.full_name || user.email} & ${nameOf(other)}`,
         })
         .select("id")
         .single();
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
 
     const { data: conv, error } = await admin
       .from("conversations")
-      .insert({ is_group: true, title, created_by: user.id, email_subject: `GoDraw group: ${title}` })
+      .insert({ is_group: true, title, created_by: user.id, email_subject: `ChatIT group: ${title}` })
       .select("id")
       .single();
     if (error) throw error;

@@ -5,11 +5,11 @@ import { Logo } from "@/components/logo";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { isPublicEnvConfigured } from "@/lib/env";
 
-export const metadata = { title: "Sign in — GoDraw" };
+export const metadata = { title: "Sign in — ChatIT" };
 
 const ERRORS: Record<string, string> = {
   gmail_permission:
-    "GoDraw needs permission to read and send Gmail to deliver your messages. Please sign in again and keep the Gmail checkbox ticked on Google's consent screen.",
+    "ChatIT needs permission to read and send Gmail to deliver your messages. Please sign in again and keep the Gmail checkbox ticked on Google's consent screen.",
   oauth: "Google sign-in was cancelled or failed.",
   exchange: "We couldn't complete sign-in. Please try again.",
   missing_code: "The sign-in link was incomplete. Please try again.",
@@ -33,12 +33,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <div className="space-y-6 p-8 sm:p-12">
               <Link href="/" className="flex items-center gap-3">
                 <Logo className="size-11" />
-                <span className="text-2xl font-semibold tracking-tight">GoDraw</span>
+                <span className="text-2xl font-semibold tracking-tight">ChatIT</span>
               </Link>
               <div>
                 <h1 className="text-2xl font-light sm:text-3xl">Sign in to start chatting</h1>
                 <p className="mt-3 text-muted-foreground">
-                  Use your Google account. GoDraw delivers your messages through your own Gmail, so you can chat with
+                  Use your Google account. ChatIT delivers your messages through your own Gmail, so you can chat with
                   anyone who has an email address.
                 </p>
               </div>
@@ -81,14 +81,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               </p>
             </div>
             <div className="space-y-5 border-t bg-panel-header p-8 sm:p-12 md:border-t-0 md:border-l">
-              <h2 className="font-medium">What GoDraw asks Google for</h2>
+              <h2 className="font-medium">What ChatIT asks Google for</h2>
               <ul className="space-y-4 text-sm">
                 {[
-                  ["Your name, email and profile photo", "To create your GoDraw profile."],
+                  ["Your name, email and profile photo", "To create your ChatIT profile."],
                   ["Send email on your behalf", "Every chat message is delivered as an email from your Gmail address."],
                   [
                     "Read and organise email",
-                    "To show replies in your chats and file chat emails under a “GoDraw” label. Other email is ignored.",
+                    "To show replies in your chats and file chat emails under a “ChatIT” label. Other email is ignored.",
                   ],
                 ].map(([t, d]) => (
                   <li key={t} className="flex gap-3">
@@ -101,7 +101,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                 ))}
               </ul>
               <p className="text-xs text-muted-foreground">
-                GoDraw never deletes your email and you can revoke access at any time from Settings or your Google
+                ChatIT never deletes your email and you can revoke access at any time from Settings or your Google
                 Account.
               </p>
             </div>

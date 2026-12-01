@@ -1,4 +1,4 @@
-# GoDraw — Setup Guide (beginner-friendly)
+# ChatIT — Setup Guide (beginner-friendly)
 
 **Live app:** https://godraw-messenger.vercel.app
 **Health check:** https://godraw-messenger.vercel.app/api/health. When everything is configured it shows `"ready": true`.
@@ -7,7 +7,7 @@
 
 | Item | Status |
 |---|---|
-| Supabase project **"GoDraw Messenger"** (ref `nxyqyyakqiwuspqgmnlj`, region Singapore) | ✅ Created |
+| Supabase project **"ChatIT Messenger"** (ref `nxyqyyakqiwuspqgmnlj`, region Singapore) | ✅ Created |
 | All database tables, indexes, triggers, RLS policies, storage buckets, realtime | ✅ Applied (no SQL needed from you) |
 | Vercel project **godraw-messenger** linked to GitHub `raneddie321/GODRAW` | ✅ Created and deployed |
 | Vercel env vars `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `TOKEN_ENCRYPTION_KEY` | ✅ Added |
@@ -26,11 +26,11 @@ Do the parts **in this order**: Google Cloud first (it gives you the keys), then
 
 1. Open https://console.cloud.google.com and sign in with your Google account.
 2. **Create a project:** click the project picker at the top-left (next to "Google Cloud"). Click **New Project**,
-   name it `GoDraw`, then click **Create**. Make sure the new project is selected in the picker.
+   name it `ChatIT`, then click **Create**. Make sure the new project is selected in the picker.
 3. **Enable the Gmail API:** in the search bar at the top, type `Gmail API`, open it and click **Enable**.
 4. **Set up the consent screen:** in the left menu, open **APIs & Services → OAuth consent screen** (it may be
    called **Google Auth Platform**). Click **Get started**.
-   - App name: `GoDraw`
+   - App name: `ChatIT`
    - User support email: pick your email
    - Audience: **External**
    - Contact information: your email
@@ -51,7 +51,7 @@ Do the parts **in this order**: Google Cloud first (it gives you the keys), then
    people can sign in.
 8. **Create the OAuth client** (left menu → *Clients* → **Create client**):
    - Application type: **Web application**
-   - Name: `GoDraw web`
+   - Name: `ChatIT web`
    - **Authorized JavaScript origins** → Add URI: `https://godraw-messenger.vercel.app`
    - **Authorized redirect URIs** → Add URI: `https://nxyqyyakqiwuspqgmnlj.supabase.co/auth/v1/callback`
    - Click **Create**.
@@ -98,8 +98,8 @@ because users sign in only with Google.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable key (`sb_publishable_…`) | Supabase | No (safe for browsers) | ✅ Already added |
 | `TOKEN_ENCRYPTION_KEY` | Random 32-byte key I generated | Generated | **Yes** | ✅ Already added. **Never change it** or saved Gmail connections stop working |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → Legacy → `service_role` (Part 2, step 3) | Supabase | **Yes** | ❗ **You add** |
-| `GOOGLE_CLIENT_ID` | Google Cloud → Clients → your "GoDraw web" client → Client ID (Part 1, step 9) | Google Cloud | No (but keep it private) | ❗ **You add** |
-| `GOOGLE_CLIENT_SECRET` | Google Cloud → Clients → "GoDraw web" → Client secret (Part 1, step 9) | Google Cloud | **Yes** | ❗ **You add** |
+| `GOOGLE_CLIENT_ID` | Google Cloud → Clients → your "ChatIT web" client → Client ID (Part 1, step 9) | Google Cloud | No (but keep it private) | ❗ **You add** |
+| `GOOGLE_CLIENT_SECRET` | Google Cloud → Clients → "ChatIT web" → Client secret (Part 1, step 9) | Google Cloud | **Yes** | ❗ **You add** |
 | `NEXT_PUBLIC_SITE_URL` | `https://godraw-messenger.vercel.app` | You | No | Optional. The app already falls back to the Vercel production URL |
 
 ### How to add each variable
@@ -160,11 +160,11 @@ Environment variables only apply to **new** deployments:
 
 ### How delivery works
 
-- Between two GoDraw users, messages appear instantly. Each message is also a real email in both Gmail accounts,
-  filed under the **GoDraw** label. By default, chat emails are kept out of the Inbox; you can change that in
+- Between two ChatIT users, messages appear instantly. Each message is also a real email in both Gmail accounts,
+  filed under the **ChatIT** label. By default, chat emails are kept out of the Inbox; you can change that in
   Settings.
-- People who are **not** on GoDraw receive normal emails and can reply from Gmail. Their replies appear in the chat
-  the next time you have GoDraw open, because the app checks Gmail every 20 seconds while it is open.
+- People who are **not** on ChatIT receive normal emails and can reply from Gmail. Their replies appear in the chat
+  the next time you have ChatIT open, because the app checks Gmail every 20 seconds while it is open.
 - Gmail's own sending limits apply: about 500 recipients per day for personal Gmail accounts.
 
 ### Git branches

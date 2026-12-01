@@ -1,12 +1,12 @@
 import { LegalPage } from "@/components/legal-page";
 
-export const metadata = { title: "Privacy Policy — GoDraw" };
+export const metadata = { title: "Privacy Policy — ChatIT" };
 
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" updated="30 November 2026">
       <p>
-        GoDraw is a messaging app that delivers your messages through your own Gmail account. This policy explains what
+        ChatIT is a messaging app that delivers your messages through your own Gmail account. This policy explains what
         data we access, why, and how you stay in control.
       </p>
       <h2>Data we access from Google</h2>
@@ -15,11 +15,11 @@ export default function PrivacyPage() {
         <li>
           Gmail access (scope <code>gmail.modify</code>) to send chat messages as emails from your address, to read new
           emails that belong to your chats (replies to chat emails and mail exchanged with your 1:1 chat contacts), and
-          to label chat emails with a “GoDraw” label and optionally move them out of your inbox.
+          to label chat emails with a “ChatIT” label and optionally move them out of your inbox.
         </li>
       </ul>
       <p>
-        GoDraw ignores emails that are not part of a chat. We never delete your email, never read it for advertising,
+        ChatIT ignores emails that are not part of a chat. We never delete your email, never read it for advertising,
         and never sell or share your data.
       </p>
       <h2>Data we store</h2>
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       </ul>
       <h2>Google API Services User Data Policy</h2>
       <p>
-        GoDraw&apos;s use and transfer of information received from Google APIs adheres to the Google API Services User
+        ChatIT&apos;s use and transfer of information received from Google APIs adheres to the Google API Services User
         Data Policy, including the Limited Use requirements.
       </p>
       <h2>Your controls</h2>
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
         <li>Revoke access at any time at myaccount.google.com/permissions.</li>
       </ul>
       <h2>Contact</h2>
-      <p>Questions about privacy? Contact the operator of this GoDraw deployment.</p>
+      <p>Questions about privacy? Contact the operator of this ChatIT deployment.</p>
     </LegalPage>
   );
 }

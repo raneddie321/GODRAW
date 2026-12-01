@@ -314,7 +314,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
   } else if (c.is_group) {
     subtitle = ["You", ...others.map((p) => participantName(p))].join(", ");
   } else if (direct && !direct.user_id) {
-    subtitle = `${direct.email} · not on GoDraw, chatting by email`;
+    subtitle = `${direct.email} · not on ChatIT, chatting by email`;
   } else if (direct?.user_id && online[direct.user_id]) {
     subtitle = "online";
   } else {

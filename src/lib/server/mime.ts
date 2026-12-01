@@ -27,7 +27,7 @@ export async function buildMime(opts: {
   attachments: OutgoingAttachment[];
   chatUrl: string;
 }): Promise<Buffer> {
-  const textFooter = `\n\n-- \nSent with GoDraw — reply to this email to answer, or continue the chat at ${opts.chatUrl}`;
+  const textFooter = `\n\n-- \nSent with ChatIT — reply to this email to answer, or continue the chat at ${opts.chatUrl}`;
   const text = (opts.body || (opts.attachments.length ? `Sent ${opts.attachments.length} attachment(s)` : "")) + textFooter;
 
   const bodyHtml = opts.body
@@ -37,7 +37,7 @@ export async function buildMime(opts: {
   const html = `<!doctype html><html><body style="margin:0;padding:16px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45;color:#1f2933">
 <div style="max-width:560px">
 <div style="display:inline-block;background:#dcf8e6;border-radius:12px;padding:10px 14px;white-space:normal;word-wrap:break-word">${bodyHtml}</div>
-<div class="gmail_quote_marker" style="margin-top:18px;font-size:12px;color:#8a94a0">-- <br>Sent with <b>GoDraw</b> · reply to this email to answer, or <a href="${escapeHtml(
+<div class="gmail_quote_marker" style="margin-top:18px;font-size:12px;color:#8a94a0">-- <br>Sent with <b>ChatIT</b> · reply to this email to answer, or <a href="${escapeHtml(
     opts.chatUrl,
   )}" style="color:#0f8a6a">open the chat</a>.</div>
 </div></body></html>`;

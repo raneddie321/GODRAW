@@ -130,7 +130,7 @@ export function parseGmailMessage(msg: GmailMessage): ParsedEmail {
     date: isNaN(date.getTime()) ? new Date() : date,
     text: stripReply(raw),
     attachments: acc.attachments,
-    appConversationId: headerValue(headers, "X-GoDraw-Conversation"),
-    appMessageId: headerValue(headers, "X-GoDraw-Message-Id"),
+    appConversationId: headerValue(headers, "X-ChatIT-Conversation"),
+    appMessageId: headerValue(headers, "X-ChatIT-Message-Id"),
   };
 }

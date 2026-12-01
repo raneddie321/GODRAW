@@ -9,14 +9,14 @@ export function EmptyState() {
         <div className="absolute inset-0 -z-0 scale-150 rounded-full bg-primary/10 blur-2xl" />
         <Logo className="relative size-24" />
       </div>
-      <h2 className="text-3xl font-light tracking-tight">GoDraw for Web</h2>
+      <h2 className="text-3xl font-light tracking-tight">ChatIT for Web</h2>
       <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Chat with anyone who has an email address. Messages travel through your own Gmail account — people on GoDraw see
+        Chat with anyone who has an email address. Messages travel through your own Gmail account — people on ChatIT see
         them instantly, everyone else gets a regular email they can reply to.
       </p>
       <div className="mt-8 grid max-w-lg gap-3 text-left text-sm sm:grid-cols-3">
         <div className="rounded-lg bg-panel p-3">
-          <Zap className="mb-2 size-4 text-primary" /> Real-time between GoDraw users
+          <Zap className="mb-2 size-4 text-primary" /> Real-time between ChatIT users
         </div>
         <div className="rounded-lg bg-panel p-3">
           <Mail className="mb-2 size-4 text-primary" /> Works with any email address

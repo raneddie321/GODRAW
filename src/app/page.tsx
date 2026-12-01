@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 
 const FEATURES = [
-  { icon: Zap, title: "Instant between users", text: "Messages between GoDraw users appear in real time, with typing indicators and read receipts." },
-  { icon: Mail, title: "Reach any inbox", text: "Not on GoDraw? They get a normal email and their replies land right back in your chat." },
+  { icon: Zap, title: "Instant between users", text: "Messages between ChatIT users appear in real time, with typing indicators and read receipts." },
+  { icon: Mail, title: "Reach any inbox", text: "Not on ChatIT? They get a normal email and their replies land right back in your chat." },
   { icon: ImageIcon, title: "Photos & files", text: "Share images and documents up to 20 MB — delivered as real Gmail attachments." },
   { icon: Users, title: "Group chats", text: "Create groups with anyone. Every member receives every message." },
   { icon: Search, title: "Search everything", text: "Find any chat, contact or message in a second." },
@@ -35,7 +35,7 @@ export default function Home() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Link href="/" className="flex items-center gap-2.5">
           <Logo className="size-9" />
-          <span className="text-xl font-semibold tracking-tight">GoDraw</span>
+          <span className="text-xl font-semibold tracking-tight">ChatIT</span>
         </Link>
         <Button asChild variant="ghost">
           <Link href="/login">Sign in</Link>
@@ -52,8 +52,8 @@ export default function Home() {
               Messaging that reaches <span className="text-primary">every inbox</span>.
             </h1>
             <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-              GoDraw feels like the chat app you already love — but every message is delivered through Gmail. Chat
-              instantly with friends on GoDraw, and with anyone else through plain email.
+              ChatIT feels like the chat app you already love — but every message is delivered through Gmail. Chat
+              instantly with friends on ChatIT, and with anyone else through plain email.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <GoogleSignInButton className="sm:w-auto" label="Get started with Google" />
@@ -114,8 +114,8 @@ export default function Home() {
           <h2 className="text-center text-3xl font-semibold tracking-tight">How it works</h2>
           <ol className="mt-10 grid gap-6 md:grid-cols-3">
             {[
-              ["Sign in with Google", "Grant GoDraw permission to send and read Gmail on your behalf."],
-              ["Start a chat", "Pick a GoDraw user or type any email address — even a group of them."],
+              ["Sign in with Google", "Grant ChatIT permission to send and read Gmail on your behalf."],
+              ["Start a chat", "Pick a ChatIT user or type any email address — even a group of them."],
               ["Talk", "Your messages go out from your Gmail. Replies show up in the chat, in real time."],
             ].map(([t, d], i) => (
               <li key={t} className="rounded-xl bg-panel p-6 shadow-sm">
@@ -135,7 +135,7 @@ export default function Home() {
           <Link href="/privacy" className="hover:underline">Privacy Policy</Link>
           <Link href="/terms" className="hover:underline">Terms of Service</Link>
         </div>
-        <p className="mt-3">© {new Date().getFullYear()} GoDraw</p>
+        <p className="mt-3">© {new Date().getFullYear()} ChatIT</p>
       </footer>
     </div>
   );
