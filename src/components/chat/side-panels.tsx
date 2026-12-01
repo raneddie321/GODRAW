@@ -64,17 +64,17 @@ export function SidePanels({ activeId }: { activeId: string | null }) {
 
   return (
     <div className="absolute inset-0 z-20 flex flex-col bg-panel animate-in slide-in-from-left-8 fade-in-0 duration-200">
-      <header className="flex h-16 shrink-0 items-center gap-4 bg-primary px-4 text-primary-foreground">
+      <header className="flex h-[68px] shrink-0 items-center gap-3 border-b bg-panel px-3">
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-full text-primary-foreground hover:bg-white/15 hover:text-primary-foreground"
+          className="rounded-full"
           onClick={close}
           aria-label="Back"
         >
           <ArrowLeft className="size-5" />
         </Button>
-        <h2 className="text-lg font-semibold">{titles[panel]}</h2>
+        <h2 className="font-display text-xl font-bold tracking-tight">{titles[panel]}</h2>
       </header>
       <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
         {panel === "profile" && <ProfilePanel />}

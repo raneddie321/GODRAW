@@ -1,21 +1,13 @@
 import { cn } from "@/lib/utils";
 
-/** ChatIT mark: a speech bubble with an envelope fold. */
+/** ChatIT mark: an ultramarine envelope tile with a stamp in the corner. */
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("size-10", className)} aria-hidden="true">
-      <defs>
-        <linearGradient id="gd-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#34d399" />
-          <stop offset="1" stopColor="#0d9488" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M32 4C16.5 4 4 15.6 4 30c0 6.4 2.5 12.3 6.6 16.8L8 60l13.4-5.6C24.7 55.5 28.3 56 32 56c15.5 0 28-11.6 28-26S47.5 4 32 4Z"
-        fill="url(#gd-g)"
-      />
-      <rect x="17" y="20" width="30" height="21" rx="4" fill="#fff" />
-      <path d="M18.5 22.5 32 32l13.5-9.5" fill="none" stroke="#0d9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="#2E3BDB" />
+      <path d="M14 22.5c0-2.5 2-4.5 4.5-4.5h27c2.5 0 4.5 2 4.5 4.5v19c0 2.5-2 4.5-4.5 4.5H26l-8 6v-6h0.5c-2.5 0-4.5-2-4.5-4.5z" fill="#fff" />
+      <path d="M16.5 21.5 32 33l15.5-11.5" fill="none" stroke="#2E3BDB" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="42" y="8" width="13" height="13" rx="2.5" fill="#F2C230" stroke="#2E3BDB" strokeWidth="2" />
     </svg>
   );
 }

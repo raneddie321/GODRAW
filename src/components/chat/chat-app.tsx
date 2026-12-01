@@ -9,6 +9,7 @@ import { Sidebar } from "./sidebar";
 import { ChatView } from "./chat-view";
 import { EmptyState } from "./empty-state";
 import { ContactInfo } from "./contact-info";
+import { NavRail } from "./nav-rail";
 
 export function ChatApp() {
   const params = useParams<{ id?: string[] }>();
@@ -19,10 +20,11 @@ export function ChatApp() {
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background">
-      <div className="mx-auto flex h-full w-full max-w-[1700px] overflow-hidden bg-panel shadow-sm">
+      <div className="mx-auto flex h-full w-full max-w-[1760px] overflow-hidden bg-panel">
+        <NavRail />
         <aside
           className={cn(
-            "relative h-full w-full shrink-0 md:w-[360px] lg:w-[400px] xl:w-[430px]",
+            "relative h-full w-full shrink-0 border-r md:w-[340px] lg:w-[380px] xl:w-[400px]",
             activeId ? "hidden md:block" : "block",
           )}
         >

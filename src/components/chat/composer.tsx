@@ -139,7 +139,7 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
     const canSend = Boolean(text.trim() || files.length) && !disabled;
 
     return (
-      <div className="shrink-0 bg-panel-header">
+      <div className="shrink-0 border-t bg-panel-header">
         {replyTo ? (
           <div className="flex items-center gap-2 px-4 pt-2">
             <div className="flex min-w-0 flex-1 overflow-hidden rounded-md bg-background/80">
@@ -239,11 +239,11 @@ export const Composer = forwardRef<ComposerHandle, { conversationId: string; onT
                 void send();
               }
             }}
-            className="thin-scrollbar max-h-36 min-h-10 flex-1 resize-none rounded-lg bg-panel px-3 dark:bg-background py-2.5 text-[15px] leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
+            className="thin-scrollbar max-h-36 min-h-11 flex-1 resize-none rounded-2xl border bg-background px-4 py-3 text-[15px] leading-5 outline-none transition-shadow placeholder:text-muted-foreground focus:border-primary/40 focus:ring-4 focus:ring-primary/10 disabled:opacity-60"
           />
           <Button
             size="icon"
-            className="size-10 rounded-full"
+            className="size-11 rounded-2xl"
             disabled={!canSend}
             onClick={() => void send()}
             aria-label="Send"

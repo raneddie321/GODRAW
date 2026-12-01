@@ -92,11 +92,11 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
   return (
     <div className="relative flex h-full flex-col bg-panel">
       {/* Header */}
-      <header className="flex h-16 shrink-0 items-center justify-between gap-2 bg-panel px-4">
+      <header className="flex h-[68px] shrink-0 items-center justify-between gap-2 bg-panel px-5">
         <button
           type="button"
           onClick={() => setPanel("profile")}
-          className="flex cursor-pointer items-center gap-3 rounded-full"
+          className="flex cursor-pointer items-center gap-3 rounded-full md:hidden"
           aria-label="Open profile"
         >
           {me ? (
@@ -105,7 +105,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
             <Skeleton className="size-10 rounded-full" />
           )}
         </button>
-        <h1 className="mr-auto text-xl font-bold tracking-tight">Chats</h1>
+        <h1 className="mr-auto font-display text-[26px] font-bold tracking-tight">Chats</h1>
         <div className="flex items-center gap-1 text-muted-foreground">
           <Tooltip>
             <TooltipTrigger asChild>
@@ -117,7 +117,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
           </Tooltip>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full" aria-label="Menu">
+              <Button variant="ghost" size="icon" className="rounded-full md:hidden" aria-label="Menu">
                 <EllipsisVertical className="size-5" />
               </Button>
             </DropdownMenuTrigger>
@@ -169,7 +169,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search chats and messages"
-            className="h-9 w-full rounded-lg bg-secondary pr-9 pl-10 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40"
+            className="h-10 w-full rounded-xl border border-transparent bg-secondary pr-9 pl-10 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/40 focus:bg-panel focus:ring-4 focus:ring-primary/10"
           />
           {query ? (
             <button
@@ -189,8 +189,8 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
               type="button"
               onClick={() => setFilter(f)}
               className={cn(
-                "cursor-pointer rounded-full bg-secondary px-3 py-1 text-sm text-muted-foreground capitalize transition-colors hover:bg-accent",
-                filter === f && "bg-primary/15 text-primary hover:bg-primary/20 dark:text-primary",
+                "cursor-pointer rounded-full border px-3.5 py-1 text-sm text-muted-foreground capitalize transition-colors hover:bg-hover",
+                filter === f && "border-foreground bg-foreground text-background hover:bg-foreground",
               )}
             >
               {f}

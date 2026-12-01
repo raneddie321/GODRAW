@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Camera, Loader2, Lock, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Camera, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -85,16 +85,13 @@ export function SetupWizard({ profile, error }: { profile: Profile; error: strin
 
       {step === 0 ? (
         <div className="space-y-6 text-center">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <Sparkles className="size-7" />
-          </span>
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">This is your ChatIT ID</h1>
+            <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight sm:text-3xl">Here&apos;s your stamp</h1>
             <p className="text-muted-foreground">
-              Share it with friends so they can find you. You can always see it in Settings.
+              This is your ChatIT ID. Friends use it to find you, and you can always see it in Settings.
             </p>
           </div>
-          <ChatitIdBadge id={profile.chatit_id} size="lg" />
+          <div className="py-4"><ChatitIdBadge id={profile.chatit_id} size="lg" /></div>
           <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <Lock className="size-3" /> Your email address is never shown to other people.
           </p>
@@ -107,7 +104,7 @@ export function SetupWizard({ profile, error }: { profile: Profile; error: strin
       {step === 1 ? (
         <div className="space-y-6">
           <div className="space-y-2 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">Set up your profile</h1>
+            <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight">Set up your profile</h1>
             <p className="text-muted-foreground">This is how you appear to the people you chat with.</p>
           </div>
           <div className="flex justify-center">
@@ -157,7 +154,7 @@ export function SetupWizard({ profile, error }: { profile: Profile; error: strin
       {step === 2 ? (
         <div className="space-y-6">
           <div className="space-y-2 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">Connect your email</h1>
+            <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight">Connect your email</h1>
             <p className="text-muted-foreground">
               ChatIT delivers your messages through your own mailbox. Pick the account to send from.
             </p>

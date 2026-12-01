@@ -61,8 +61,8 @@ function ConversationItemImpl({
       <Link
         href={`/chat/${c.id}`}
         className={cn(
-          "flex items-center gap-3 px-3 py-0 transition-colors hover:bg-hover",
-          active && "bg-selected hover:bg-selected",
+          "relative mx-2 flex items-center gap-3 rounded-xl px-3 py-0 transition-colors hover:bg-hover",
+          active && "bg-selected hover:bg-selected before:absolute before:top-3 before:bottom-3 before:-left-2 before:w-1 before:rounded-r-full before:bg-primary",
         )}
       >
         <UserAvatar
@@ -73,9 +73,9 @@ function ConversationItemImpl({
           online={online}
           className="size-12"
         />
-        <div className="flex min-w-0 flex-1 flex-col justify-center border-b border-border/60 py-3 group-last:border-b-0">
+        <div className="flex min-w-0 flex-1 flex-col justify-center py-3">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-[15.5px] font-medium">{title}</span>
+            <span className={cn("truncate text-[15px]", unread > 0 ? "font-semibold" : "font-medium")}>{title}</span>
             <span className={cn("shrink-0 text-xs text-muted-foreground", unread > 0 && !c.muted && "text-unread font-medium")}>
               {chatListTime(c.last_message_at ?? c.created_at)}
             </span>
@@ -100,8 +100,8 @@ function ConversationItemImpl({
             {unread > 0 ? (
               <span
                 className={cn(
-                  "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-white",
-                  c.muted ? "bg-muted-foreground" : "bg-unread",
+                  "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold",
+                  c.muted ? "bg-muted text-muted-foreground" : "bg-unread text-primary-foreground",
                 )}
               >
                 {unread > 99 ? "99+" : unread}

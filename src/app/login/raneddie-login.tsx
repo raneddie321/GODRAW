@@ -61,7 +61,7 @@ export function RanEddieLogin({ initialError }: { initialError: string | null })
   return (
     <div className="space-y-7">
       <div className="space-y-2 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Welcome to ChatIT</h1>
+        <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight sm:text-3xl">Welcome to ChatIT</h1>
         <p className="text-muted-foreground">Sign in with your RanEddie ID to continue.</p>
       </div>
 

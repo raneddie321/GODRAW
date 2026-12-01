@@ -43,7 +43,7 @@ function Linkified({ text }: { text: string }) {
     const i = match.index ?? 0;
     if (i > last) parts.push(text.slice(last, i));
     parts.push(
-      <a key={i} href={match[0]} target="_blank" rel="noopener noreferrer" className="text-sky-600 underline-offset-2 hover:underline dark:text-sky-400">
+      <a key={i} href={match[0]} target="_blank" rel="noopener noreferrer" className="underline decoration-current/40 underline-offset-2 hover:decoration-current">
         {match[0]}
       </a>,
     );
@@ -71,7 +71,7 @@ function ImageTile({
     <button
       type="button"
       onClick={() => onOpen({ path: att?.storage_path, url: src ?? undefined, name })}
-      className={cn("relative block cursor-pointer overflow-hidden rounded-md bg-black/5 dark:bg-white/5", className)}
+      className={cn("relative block cursor-pointer overflow-hidden rounded-md bg-current/8", className)}
     >
       {src ? (
         <img src={src} alt={name} className="h-full max-h-80 w-full object-cover" loading="lazy" />
@@ -97,7 +97,7 @@ function FileCard({ att, local }: { att?: Attachment; local?: { name: string; si
       type="button"
       onClick={() => void download()}
       disabled={!att}
-      className="flex w-full min-w-56 cursor-pointer items-center gap-3 rounded-md bg-black/5 p-2.5 text-left dark:bg-white/5"
+      className="flex w-full min-w-56 cursor-pointer items-center gap-3 rounded-md bg-current/8 p-2.5 text-left"
     >
       <span className="relative flex size-10 shrink-0 items-center justify-center rounded bg-primary/15 text-primary">
         <FileText className="size-6" />
@@ -118,7 +118,7 @@ function MessageBubbleImpl(p: BubbleProps) {
   if (m.kind === "system") {
     return (
       <div className="my-2 flex justify-center">
-        <span className="rounded-lg bg-panel/90 px-3 py-1.5 text-center text-xs text-muted-foreground shadow-sm">{m.body}</span>
+        <span className="rounded-full border bg-panel px-3.5 py-1.5 text-center text-xs text-muted-foreground">{m.body}</span>
       </div>
     );
   }
@@ -135,7 +135,8 @@ function MessageBubbleImpl(p: BubbleProps) {
   const meta = (
     <span
       className={cn(
-        "ml-2 inline-flex translate-y-1 items-center gap-1 float-right text-[11px] leading-none whitespace-nowrap text-bubble-meta",
+        "ml-2 inline-flex translate-y-1 items-center gap-1 float-right text-[11px] leading-none whitespace-nowrap",
+        mine ? "text-bubble-out-foreground/60" : "text-bubble-meta",
         onlyMedia && "absolute right-2 bottom-2 rounded-full bg-black/45 px-1.5 py-1 text-white translate-y-0",
       )}
     >
@@ -152,9 +153,11 @@ function MessageBubbleImpl(p: BubbleProps) {
     >
       <div
         className={cn(
-          "relative max-w-[85%] rounded-lg px-2 pt-1.5 pb-2 text-[14.5px] leading-[1.35] shadow-[0_1px_0.5px_rgba(0,0,0,0.13)] sm:max-w-[65%]",
-          mine ? "bg-bubble-out text-bubble-out-foreground" : "bg-bubble-in text-bubble-in-foreground",
-          p.first && (mine ? "rounded-tr-none bubble-tail-out" : "rounded-tl-none bubble-tail-in"),
+          "relative max-w-[85%] rounded-[20px] px-3 pt-2 pb-2.5 text-[15px] leading-[1.4] sm:max-w-[62%]",
+          mine
+            ? "bg-bubble-out text-bubble-out-foreground"
+            : "border border-border/70 bg-bubble-in text-bubble-in-foreground shadow-[0_1px_2px_rgba(27,26,51,0.04)]",
+          !p.first && (mine ? "rounded-tr-md" : "rounded-tl-md"),
           onlyMedia && "p-1",
           p.highlighted && "ring-2 ring-primary ring-offset-2 ring-offset-transparent",
         )}
@@ -223,7 +226,7 @@ function MessageBubbleImpl(p: BubbleProps) {
           <button
             type="button"
             onClick={() => m.reply_to_id && p.onJumpTo(m.reply_to_id)}
-            className="mb-1 flex w-full cursor-pointer overflow-hidden rounded-md bg-black/5 text-left text-[13px] dark:bg-white/5"
+            className="mb-1 flex w-full cursor-pointer overflow-hidden rounded-xl bg-current/8 text-left text-[13px]"
           >
             <span className="w-1 shrink-0" style={{ backgroundColor: p.quoted.color }} />
             <span className="min-w-0 px-2 py-1.5">

@@ -332,7 +332,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
       }}
     >
       {/* Header */}
-      <header className="z-10 flex h-16 shrink-0 items-center gap-3 border-l border-border bg-panel-header px-2 sm:px-4">
+      <header className="z-10 flex h-[68px] shrink-0 items-center gap-3 border-b bg-panel-header px-2 sm:px-5">
         <Button asChild variant="ghost" size="icon" className="rounded-full md:hidden" aria-label="Back">
           <Link href="/chat">
             <ArrowLeft className="size-5" />
@@ -347,7 +347,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
             className="size-10"
           />
           <span className="min-w-0">
-            <span className="block truncate font-medium">{title}</span>
+            <span className="block truncate font-display text-[17px] font-semibold tracking-tight">{title}</span>
             <span className={cn("block truncate text-xs text-muted-foreground", typingNames.length && "text-unread")}>{subtitle}</span>
           </span>
         </button>
@@ -384,7 +384,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
       {/* Messages */}
       <div ref={scrollRef} onScroll={onScroll} className="chat-wallpaper thin-scrollbar relative min-h-0 flex-1 overflow-y-auto pb-3">
         <div className="flex justify-center px-4 pt-4 pb-2">
-          <div className="flex max-w-md items-start gap-2 rounded-lg bg-[oklch(0.95_0.05_90)] px-3 py-2 text-center text-xs text-[oklch(0.4_0.05_80)] shadow-sm dark:bg-[oklch(0.3_0.03_80)] dark:text-[oklch(0.88_0.05_85)]">
+          <div className="flex max-w-md items-start gap-2 rounded-full border bg-panel px-3.5 py-1.5 text-center text-xs text-muted-foreground">
             <Lock className="mt-0.5 size-3 shrink-0" />
             <span>
               Messages are private to the people in this chat and delivered through your connected mailbox.
@@ -404,7 +404,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
           </div>
         ) : messages.length === 0 ? (
           <div className="flex justify-center py-10">
-            <span className="rounded-lg bg-panel/90 px-4 py-2 text-sm text-muted-foreground shadow-sm">
+            <span className="rounded-full border bg-panel px-4 py-2 text-sm text-muted-foreground">
               No messages yet — say hi 👋
             </span>
           </div>
@@ -431,7 +431,7 @@ function ConversationPane({ c }: { c: ConversationSummary }) {
               <Fragment key={m.id}>
                 {newDay ? (
                   <div className="sticky top-1 z-[5] flex justify-center py-2">
-                    <span className="rounded-lg bg-panel/95 px-3 py-1 text-xs text-muted-foreground uppercase shadow-sm">
+                    <span className="rounded-full border bg-panel/95 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
                       {daySeparator(m.created_at)}
                     </span>
                   </div>

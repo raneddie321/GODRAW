@@ -4,81 +4,96 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
-  --background: oklch(0.97 0.004 240);
-  --foreground: oklch(0.22 0.015 240);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.015 240);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.015 240);
-  --primary: oklch(0.6 0.13 163);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0.006 240);
-  --secondary-foreground: oklch(0.25 0.015 240);
-  --muted: oklch(0.955 0.006 240);
-  --muted-foreground: oklch(0.52 0.015 240);
-  --accent: oklch(0.945 0.008 240);
-  --accent-foreground: oklch(0.22 0.015 240);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.91 0.006 240);
-  --input: oklch(0.91 0.006 240);
-  --ring: oklch(0.6 0.13 163);
+  /* ChatIT — "a letter that arrives instantly": porcelain paper, ink, ultramarine, stamp yellow */
+  --background: #f5f6fa;
+  --foreground: #1b1a33;
+  --card: #ffffff;
+  --card-foreground: #1b1a33;
+  --popover: #ffffff;
+  --popover-foreground: #1b1a33;
+  --primary: #2e3bdb;
+  --primary-foreground: #ffffff;
+  --secondary: #eceef5;
+  --secondary-foreground: #26254a;
+  --muted: #eceef5;
+  --muted-foreground: #63627d;
+  --accent: #e9ebf6;
+  --accent-foreground: #1b1a33;
+  --destructive: #d3352f;
+  --border: #e1e3ec;
+  --input: #dcdfea;
+  --ring: #2e3bdb;
 
-  /* Chat-specific tokens */
-  --panel: oklch(1 0 0);
-  --panel-header: oklch(0.97 0.004 240);
-  --chat-bg: oklch(0.94 0.012 85);
-  --chat-pattern: oklch(0.6 0.03 85 / 0.07);
-  --bubble-out: oklch(0.94 0.07 145);
-  --bubble-out-foreground: oklch(0.22 0.015 240);
-  --bubble-in: oklch(1 0 0);
-  --bubble-in-foreground: oklch(0.22 0.015 240);
-  --bubble-meta: oklch(0.55 0.015 240);
-  --tick-read: oklch(0.65 0.14 235);
-  --unread: oklch(0.65 0.17 150);
-  --hover: oklch(0.96 0.004 240);
-  --selected: oklch(0.93 0.006 240);
+  --stamp: #f2c230;
+  --stamp-ink: #3a2a00;
+
+  --panel: #ffffff;
+  --panel-header: #ffffff;
+  --rail: #1b1a33;
+  --rail-foreground: #b9b8d4;
+  --chat-bg: #f5f6fa;
+  --chat-pattern: rgba(27, 26, 51, 0.05);
+  --bubble-out: #23224a;
+  --bubble-out-foreground: #f4f4fb;
+  --bubble-in: #ffffff;
+  --bubble-in-foreground: #1b1a33;
+  --bubble-meta: #8a89a3;
+  --tick-read: #7c86ff;
+  --unread: #2e3bdb;
+  --hover: #f3f4f9;
+  --selected: #eceefb;
 }
 
 .dark {
-  --background: oklch(0.17 0.015 230);
-  --foreground: oklch(0.93 0.006 240);
-  --card: oklch(0.21 0.017 230);
-  --card-foreground: oklch(0.93 0.006 240);
-  --popover: oklch(0.25 0.017 230);
-  --popover-foreground: oklch(0.93 0.006 240);
-  --primary: oklch(0.68 0.14 163);
-  --primary-foreground: oklch(0.16 0.015 230);
-  --secondary: oklch(0.27 0.017 230);
-  --secondary-foreground: oklch(0.93 0.006 240);
-  --muted: oklch(0.27 0.017 230);
-  --muted-foreground: oklch(0.68 0.012 240);
-  --accent: oklch(0.29 0.017 230);
-  --accent-foreground: oklch(0.93 0.006 240);
-  --destructive: oklch(0.64 0.2 25);
-  --border: oklch(0.3 0.015 230);
-  --input: oklch(0.32 0.015 230);
-  --ring: oklch(0.68 0.14 163);
+  --background: #0e0d19;
+  --foreground: #ecebf6;
+  --card: #16152a;
+  --card-foreground: #ecebf6;
+  --popover: #1b1a31;
+  --popover-foreground: #ecebf6;
+  --primary: #6f79ff;
+  --primary-foreground: #0e0d19;
+  --secondary: #201f38;
+  --secondary-foreground: #ecebf6;
+  --muted: #201f38;
+  --muted-foreground: #9a99b5;
+  --accent: #23223d;
+  --accent-foreground: #ecebf6;
+  --destructive: #f0635c;
+  --border: #26253f;
+  --input: #2c2b47;
+  --ring: #6f79ff;
 
-  --panel: oklch(0.21 0.017 230);
-  --panel-header: oklch(0.25 0.017 230);
-  --chat-bg: oklch(0.16 0.015 230);
-  --chat-pattern: oklch(0.9 0.01 240 / 0.04);
-  --bubble-out: oklch(0.42 0.08 172);
-  --bubble-out-foreground: oklch(0.95 0.005 240);
-  --bubble-in: oklch(0.26 0.017 230);
-  --bubble-in-foreground: oklch(0.93 0.006 240);
-  --bubble-meta: oklch(0.75 0.012 240);
-  --tick-read: oklch(0.72 0.13 230);
-  --unread: oklch(0.7 0.16 150);
-  --hover: oklch(0.25 0.017 230);
-  --selected: oklch(0.29 0.017 230);
+  --stamp: #f2c230;
+  --stamp-ink: #3a2a00;
+
+  --panel: #13122a;
+  --panel-header: #13122a;
+  --rail: #0a0914;
+  --rail-foreground: #8d8cab;
+  --chat-bg: #0e0d19;
+  --chat-pattern: rgba(236, 235, 246, 0.04);
+  --bubble-out: #3b45e0;
+  --bubble-out-foreground: #ffffff;
+  --bubble-in: #1d1c35;
+  --bubble-in-foreground: #ecebf6;
+  --bubble-meta: #a3a6d6;
+  --tick-read: #c9ccff;
+  --unread: #6f79ff;
+  --hover: #1a1930;
+  --selected: #222146;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+  --font-display: var(--font-bricolage);
+  --color-stamp: var(--stamp);
+  --color-stamp-ink: var(--stamp-ink);
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -125,40 +140,52 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "ss02";
   }
 }
 
-/* Subtle doodle-like wallpaper for the conversation pane */
+/* Conversation surface: plain paper with a faint dot grid */
 .chat-wallpaper {
   background-color: var(--chat-bg);
-  background-image:
-    radial-gradient(circle at 12px 12px, var(--chat-pattern) 2px, transparent 2.5px),
-    radial-gradient(circle at 36px 30px, var(--chat-pattern) 1.5px, transparent 2px),
-    radial-gradient(circle at 60px 70px, var(--chat-pattern) 3px, transparent 3.5px);
-  background-size: 48px 48px, 48px 48px, 96px 96px;
+  background-image: radial-gradient(var(--chat-pattern) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+/* Perforated postage-stamp edge used for ChatIT IDs: solid inside, punched holes along the border */
+.stamp {
+  --perf: 5px;
+  padding: var(--perf);
+  background: var(--stamp);
+  color: var(--stamp-ink);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle, transparent calc(var(--perf) * 0.55), #000 calc(var(--perf) * 0.55 + 0.5px)) calc(var(--perf) * -1)
+      calc(var(--perf) * -1) / calc(var(--perf) * 2) calc(var(--perf) * 2) round;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle, transparent calc(var(--perf) * 0.55), #000 calc(var(--perf) * 0.55 + 0.5px)) calc(var(--perf) * -1)
+      calc(var(--perf) * -1) / calc(var(--perf) * 2) calc(var(--perf) * 2) round;
+}
+.stamp > * {
+  background: var(--stamp);
+}
+
+.font-display {
+  font-family: var(--font-bricolage), var(--font-plex-sans), sans-serif;
+  font-optical-sizing: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .thin-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
-}
-
-.bubble-tail-out::after,
-.bubble-tail-in::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 10px;
-  height: 13px;
-}
-.bubble-tail-out::after {
-  right: -8px;
-  background: var(--bubble-out);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-.bubble-tail-in::after {
-  left: -8px;
-  background: var(--bubble-in);
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
