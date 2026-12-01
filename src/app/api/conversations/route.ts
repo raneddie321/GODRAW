@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
         // Repair the chat if a participant row went missing (e.g. after an account was removed).
         await admin.from("conversation_participants").upsert(
           [
-            { conversation_id: existing.id, email: user.email, user_id: user.id, display_name: me?.full_name, role: "admin" },
+            { conversation_id: existing.id, email: user.email, user_id: user.id, display_name: me?.full_name, role: "admin", hidden: false },
             {
               conversation_id: existing.id,
               email: other,
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
       }
 
       const { error: pError } = await admin.from("conversation_participants").insert([
-        { conversation_id: conv.id, email: user.email, user_id: user.id, display_name: me?.full_name, role: "admin" },
+        { conversation_id: conv.id, email: user.email, user_id: user.id, display_name: me?.full_name, role: "admin", hidden: false },
         {
           conversation_id: conv.id,
           email: other,
@@ -97,7 +97,10 @@ export async function POST(request: NextRequest) {
           hidden: true,
         },
       ]);
-      if (pError) throw pError;
+      if (pError) {
+        await admin.from("conversations").delete().eq("id", conv.id);
+        throw pError;
+      }
       return json({ id: conv.id, created: true });
     }
 
@@ -118,7 +121,10 @@ export async function POST(request: NextRequest) {
         role: "member",
       })),
     ]);
-    if (pError) throw pError;
+    if (pError) {
+      await admin.from("conversations").delete().eq("id", conv.id);
+      throw pError;
+    }
 
     await admin.from("messages").insert({
       conversation_id: conv.id,
